@@ -1,4 +1,4 @@
-const CACHE_NAME = 'my-growth-rpg-v4.0.1';
+const CACHE_NAME = 'my-growth-rpg-v4.1.0';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
