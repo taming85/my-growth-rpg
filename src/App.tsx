@@ -607,88 +607,24 @@ export default function App() {
         </>
       )}
 
-      {/* ==================== STATS (6-AXIS DEFICIT HEXAGON) ==================== */}
+      {/* ==================== STATS (RADIAL RINGS + 6-AXIS HEX + SPOTLIGHT) ==================== */}
       {tab === 'stats' && (
-        <div className="page-stack">
-          <div className="page-head">
-            <div>
-              <h1 className="page-title">내 스탯</h1>
-              <p className="page-sub">육각형에서 부족한 영역을 확인하고 바로 채울 수 있어요</p>
-            </div>
-            <button type="button" className="soft-btn lime" onClick={() => openQuickLog(filterStat)}>
-              + 기록하기
-            </button>
-          </div>
-
-          <div className="stats-top-grid">
-            <HexRadar state={state} selectedStatId={filterStat} onSelectStat={setFilterStat} />
-
-            <div className="page-stack" style={{ gap: 10 }}>
-              {deficitReport.items.map((it) => (
-                <div key={it.cat.id} className={`stat-bar-row ${it.isDeficit ? 'deficit' : ''}`}>
-                  <div className="sb-head">
-                    <div className="sb-left">
-                      <span className="sb-icon">
-                        <QuestIcon name={it.cat.icon} size={18} color={it.isDeficit ? '#FF5A65' : it.cat.color} />
-                      </span>
-                      <div>
-                        <div className="sb-name">{it.cat.name}</div>
-                        <div className="sb-xp tabular">누적 {it.xp.toLocaleString('ko-KR')} XP</div>
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <span className={`sb-lv tabular ${it.isDeficit ? 'deficit' : ''}`}>
-                        Lv.{it.level}{it.isDeficit ? ` (-${it.gap})` : ''}
-                      </span>
-                      <button type="button" className="soft-btn" onClick={() => openQuickLog(it.cat.id)}>
-                        채우기
-                      </button>
-                    </div>
-                  </div>
-                  <div className="mc-bar-track">
-                    <div
-                      className={`mc-bar-fill ${it.isDeficit ? 'coral' : ''}`}
-                      style={{ width: `${it.percent}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="page-head" style={{ marginTop: 8 }}>
-            <h2 style={{ fontSize: 18, fontWeight: 800, margin: 0 }}>등록된 활동 ({state.activities.length})</h2>
-            <button type="button" className="soft-btn" onClick={() => setShowAddQuest(true)}>
-              <Plus size={15} /> 활동 추가
-            </button>
-          </div>
-          <div className="log-list">
-            {state.activities.map((a) => {
-              const cat = state.categories.find((c) => c.id === a.categoryId);
-              return (
-                <div key={a.id} className="log-item">
-                  <div className="log-item-left">
-                    <span className="qr-icon" style={{ width: 34, height: 34 }}>
-                      <QuestIcon name={a.icon || cat?.icon || 'target'} size={16} color={cat?.color || '#A78BFA'} />
-                    </span>
-                    <div>
-                      <div className="log-title">{a.title}</div>
-                      <div className="log-meta tabular">{cat?.name} · 기본 {a.baseXp} XP</div>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="soft-btn danger"
-                    onClick={() => setState((p) => ({ ...p, activities: p.activities.filter((x) => x.id !== a.id) }))}
-                    aria-label="삭제"
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <StatsView
+          state={state}
+          selectedStatId={filterStat}
+          calcStreak={calcStreak}
+          todayCats={todayCats}
+          onSelectStat={setFilterStat}
+          onLogQuest={handleLogQuest}
+          onDeleteQuest={(id) => {
+            setState((p) => ({ ...p, activities: p.activities.filter((x) => x.id !== id) }));
+            notify('활동을 삭제했어요');
+          }}
+          onOpenAddQuest={(presetCatId) => {
+            if (presetCatId && presetCatId !== 'all') setQCat(presetCatId);
+            setShowAddQuest(true);
+          }}
+        />
       )}
 
       {/* ==================== REWARDS ==================== */}
