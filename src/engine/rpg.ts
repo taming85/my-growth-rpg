@@ -8,21 +8,21 @@ export const DIFFICULTY_TIERS: { id: DifficultyTier; code: string; label: string
 ];
 
 export const RANKS = [
-  { minLevel: 1, code: 'E', label: 'AWAKENED', kr: '각성자', color: '#94A3B8' },
-  { minLevel: 5, code: 'D', label: 'HUNTER', kr: '수행자', color: '#38BDF8' },
-  { minLevel: 10, code: 'C', label: 'STRIKER', kr: '개척자', color: '#34D399' },
-  { minLevel: 20, code: 'B', label: 'VANGUARD', kr: '베테랑', color: '#818CF8' },
-  { minLevel: 30, code: 'A', label: 'MASTER', kr: '마스터', color: '#F5B942' },
-  { minLevel: 40, code: 'S', label: 'MONARCH', kr: '그랜드마스터', color: '#F97316' },
-  { minLevel: 50, code: 'SS', label: 'APEX', kr: '레전드', color: '#EF4444' }
+  { minLevel: 1, code: 'BRONZE', label: 'BRONZE', kr: '브론즈', color: '#CD8C5B' },
+  { minLevel: 5, code: 'SILVER', label: 'SILVER', kr: '실버', color: '#CBD5E1' },
+  { minLevel: 10, code: 'GOLD', label: 'GOLD', kr: '골드', color: '#F4C44E' },
+  { minLevel: 20, code: 'PLATINUM', label: 'PLATINUM', kr: '플래티넘', color: '#5EEAD4' },
+  { minLevel: 30, code: 'DIAMOND', label: 'DIAMOND', kr: '다이아', color: '#60A5FA' },
+  { minLevel: 40, code: 'MASTER', label: 'MASTER', kr: '마스터', color: '#A78BFA' },
+  { minLevel: 50, code: 'LEGEND', label: 'LEGEND', kr: '레전드', color: '#C7F238' }
 ];
 
 export const HERO_SKINS = [
-  { id: 'cyan', name: 'SYSTEM BLUE', code: 'SYS', price: 0, core: '#38BDF8', accent: '#0EA5E9', armor: '#1E293B', desc: '기본 시스템 아머 코어' },
-  { id: 'gold', name: 'MONARCH GOLD', code: 'GLD', price: 180, core: '#F5B942', accent: '#FBBF24', armor: '#1C1917', desc: '고위 랭커 골드 엣지' },
-  { id: 'emerald', name: 'PHANTOM EMERALD', code: 'EMR', price: 320, core: '#10B981', accent: '#34D399', armor: '#0F1F1B', desc: '고밸런스 에메랄드 코어' },
-  { id: 'crimson', name: 'SHADOW CRIMSON', code: 'CRM', price: 500, core: '#EF4444', accent: '#F87171', armor: '#1F1215', desc: '전투 특화 크림슨 코어' },
-  { id: 'violet', name: 'ABYSS VIOLET', code: 'ABY', price: 800, core: '#A855F7', accent: '#C084FC', armor: '#171126', desc: '심연의 바이올렛 에너지' }
+  { id: 'cyan', name: '라임 & 스카이', code: 'DEF', price: 0, core: '#63B8FF', accent: '#C7F238', armor: '#1E212B', desc: '기본 스튜디오 림 라이트' },
+  { id: 'violet', name: '소프트 바이올렛', code: 'VIO', price: 180, core: '#9B7CFF', accent: '#C4B5FD', armor: '#1F1B2E', desc: '차분한 미션 퍼플 오라' },
+  { id: 'emerald', name: '민트 밸런스', code: 'MNT', price: 320, core: '#34D399', accent: '#A7F3D0', armor: '#132420', desc: '균형 달성 에메랄드 글로우' },
+  { id: 'gold', name: '골드 앰버', code: 'GLD', price: 500, core: '#F5C443', accent: '#FDE68A', armor: '#241E14', desc: '상위 랭커 골드 조명' },
+  { id: 'crimson', name: '코랄 레드', code: 'CRL', price: 800, core: '#FF6B6B', accent: '#FECACA', armor: '#26171A', desc: '시그니처 코랄 스포트라이트' }
 ];
 
 export function uid(prefix = 'id'): string {
