@@ -127,24 +127,33 @@ export function getStatDeficitReport(state: AppState) {
     const prog = getLevelProgress(xp, categoryNeedXP);
     return { cat, xp, ...prog };
   });
+  const totalXp = stats.reduce((s, x) => s + x.xp, 0);
   const avg = stats.reduce((s, x) => s + x.level, 0) / Math.max(1, stats.length);
   const maxLv = Math.max(...stats.map((x) => x.level));
-  // Target ring is either max(2, ceil(avg)) or maxLv - 1 when skewed
-  const targetLevel = Math.max(2, Math.round(Math.max(avg, maxLv - 0.5)));
+  const minLv = Math.min(...stats.map((x) => x.level));
+
+  // Only set a deficit benchmark when real growth imbalance exists (maxLv >= 2)
+  const hasImbalance = maxLv >= 2 && maxLv > minLv;
+  const targetLevel = hasImbalance ? Math.max(2, Math.round(Math.max(avg, maxLv - 0.5))) : maxLv;
 
   const items = stats.map((s) => {
-    const gap = targetLevel - s.level;
-    const isDeficit = gap > 0 || (maxLv >= 2 && s.level < maxLv - 1);
+    const gap = hasImbalance ? Math.max(0, targetLevel - s.level) : 0;
+    const isDeficit = hasImbalance && (gap > 0 || s.level < maxLv - 1);
+    const sharePct = totalXp > 0 ? Math.round((s.xp / totalXp) * 100) : 0;
     return {
       ...s,
-      gap: Math.max(0, gap),
+      gap,
       isDeficit,
+      sharePct,
       deficitSeverity: gap >= 2 ? 'high' : gap === 1 ? 'warn' : 'ok'
     };
   });
 
+  // Balance score: 100 when all levels match, gently drops as spread grows
+  const spread = maxLv - minLv;
+  const balanceScore = Math.max(0, Math.min(100, Math.round(100 - spread * 14)));
   const weakest = [...items].sort((a, b) => a.level - b.level || a.xp - b.xp)[0];
-  return { items, targetLevel, avg, maxLv, weakest };
+  return { items, targetLevel, avg, maxLv, minLv, hasImbalance, balanceScore, totalXp, weakest };
 }
 
 export function getTierMeta(tier: DifficultyTier) {
