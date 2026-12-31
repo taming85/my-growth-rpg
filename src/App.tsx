@@ -425,8 +425,8 @@ export default function App() {
               <span className="banner-text">
                 {nextMilestone
                   ? nextMilestone.diff <= 0
-                    ? `'${nextMilestone.title}' 보상을 받을 수 있어요`
-                    : `${nextMilestone.title} 보상까지 ${nextMilestone.diff}레벨`
+                    ? `'${nextMilestone.title}' 수령할 수 있어요`
+                    : `${nextMilestone.title.replace(/\s*보상$/, '')} 보상까지 ${nextMilestone.diff}레벨`
                   : '나만의 다음 목표 보상을 등록해보세요'}
               </span>
             </div>
