@@ -1,0 +1,26 @@
+{
+  "name": "나의 성장 RPG · 별싹이",
+  "short_name": "성장 RPG",
+  "description": "원탭 기록으로 경험치와 코인을 쌓고, 내 캐릭터와 현실 보상을 키우는 아기자기한 성장 RPG PWA",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFF8EE",
+  "theme_color": "#FFF8EE",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
