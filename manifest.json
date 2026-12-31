@@ -1,13 +1,13 @@
 {
-  "name": "나의 성장 RPG · 별싹이",
-  "short_name": "성장 RPG",
-  "description": "원탭 기록으로 경험치와 코인을 쌓고, 내 캐릭터와 현실 보상을 키우는 아기자기한 성장 RPG PWA",
+  "name": "LEVELUP // 개인 성장 RPG",
+  "short_name": "LEVELUP",
+  "description": "원탭 기록 · 스탯 레이더 · 랭크 엠블럼 · 보상 시스템 택티컬 성장 RPG PWA",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#FFF8EE",
-  "theme_color": "#FFF8EE",
+  "background_color": "#0B0F17",
+  "theme_color": "#0B0F17",
   "lang": "ko",
   "icons": [
     {
