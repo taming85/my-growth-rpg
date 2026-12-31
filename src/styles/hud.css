@@ -1401,6 +1401,437 @@ button {
   font-weight: 800;
 }
 
+/* ==================== INNOVATIVE STATS VIEW (v4.1) ==================== */
+.hex-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hex-score-chip {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.hex-score-chip.ok {
+  background: rgba(199, 242, 56, 0.14);
+  color: var(--lime);
+}
+
+.hex-score-chip.warn {
+  background: rgba(255, 90, 101, 0.16);
+  color: #FF8E95;
+}
+
+.hex-legend.subtle {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.stats-showcase {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+@media (min-width: 960px) {
+  .stats-showcase {
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 20px;
+  }
+}
+
+.stats-right-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* 3x2 Radial Ring Tiles (2x3 on narrow mobile? 3 cols fits super cleanly even at 360px!) */
+.ring-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+@media (max-width: 340px) {
+  .ring-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.ring-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 15px 8px 13px;
+  border-radius: 22px;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  transition: transform 0.14s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.ring-tile:hover {
+  background: var(--surface-2);
+  transform: translateY(-2px);
+}
+
+.ring-tile:active {
+  transform: scale(0.96);
+}
+
+.ring-tile.selected {
+  background: linear-gradient(165deg, color-mix(in srgb, var(--tile-color) 16%, #1B1E28) 0%, #161922 100%);
+  border-color: var(--tile-color);
+  box-shadow: 0 10px 26px -12px color-mix(in srgb, var(--tile-color) 55%, transparent);
+}
+
+.ring-tile.deficit:not(.selected) {
+  border-color: rgba(255, 90, 101, 0.36);
+}
+
+.ring-done-dot {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--lime);
+  color: #111318;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ring-svg-wrap {
+  position: relative;
+  width: 62px;
+  height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stat-ring-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.stat-ring-arc {
+  transition: stroke-dashoffset 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ring-center-icon {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.ring-label-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.ring-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.ring-lv {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.ring-lv.deficit {
+  color: #FF7680;
+}
+
+.ring-lv em {
+  font-style: normal;
+  font-weight: 800;
+}
+
+/* Segmented XP Distribution Bar */
+.dist-strip {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dist-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.dist-bar {
+  display: flex;
+  gap: 3px;
+  height: 9px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.dist-seg {
+  min-width: 10px;
+  height: 100%;
+  border-radius: 999px;
+  transition: filter 0.14s ease;
+}
+
+.dist-seg:hover {
+  filter: brightness(1.18);
+}
+
+.dist-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.dist-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.dist-chip i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+/* Interactive Spotlight Tray */
+.spotlight-tray {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--spot-color) 10%, #181B25) 0%, #151822 100%);
+  border: 1px solid color-mix(in srgb, var(--spot-color) 32%, rgba(255, 255, 255, 0.08));
+  border-radius: 24px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.spot-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.spot-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.spot-icon-orb {
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--spot-color) 16%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.spot-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.spot-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: #FFFFFF;
+}
+
+.spot-lv {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--spot-color);
+}
+
+.spot-deficit-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 90, 101, 0.16);
+  color: #FF8E95;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.spot-sub {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  margin-top: 2px;
+}
+
+.spot-manage-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.spot-manage-btn.active {
+  background: #FFFFFF;
+  color: #111318;
+}
+
+.spot-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.spot-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--spot-color);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.spot-quest-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 9px;
+}
+
+@media (min-width: 560px) {
+  .spot-quest-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.spot-quest-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.spot-quest-chip {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 15px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  text-align: left;
+  transition: background 0.14s ease, transform 0.1s ease, border-color 0.14s ease;
+}
+
+.spot-quest-chip:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: color-mix(in srgb, var(--spot-color) 48%, transparent);
+}
+
+.spot-quest-chip:active {
+  transform: scale(0.98);
+}
+
+.sq-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sq-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #FFFFFF;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sq-tier {
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+.sq-xp {
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(199, 242, 56, 0.15);
+  color: var(--lime);
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.sq-del-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 90, 101, 0.18);
+  color: #FF8E95;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.spot-add-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 13px 15px;
+  border-radius: 16px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.15);
+  color: var(--ink-2);
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.spot-add-chip:hover {
+  border-color: var(--spot-color);
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.04);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .robot-img, .soft-pulse { animation: none !important; }
   * { transition-duration: 0.01ms !important; }
