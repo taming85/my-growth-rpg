@@ -1,5 +1,5 @@
 {
-  "version": "3.0.0",
-  "updatedAt": "2026-12-31T12:22:00Z",
-  "notes": "Action RPG System HUD (React + Vite + @splinetool/react-spline + Three.js 3D Guardian + 6축 부족 경고 레이더 + 12주 히트맵)"
+  "version": "4.0.0",
+  "updatedAt": "2026-12-31T12:30:00Z",
+  "notes": "ZINOSB/Toss급 매트 다크 UI 전면 리뉴얼 — 3D 글로시 미니 로봇, 슬림 배너, 스와이프 미션 카드, 라임/스카이 듀얼 CTA, 플로팅 필 하단 내비, 6축 부족 경고 육각 레이더"
 }
