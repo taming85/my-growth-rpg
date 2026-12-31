@@ -1,64 +1,65 @@
-/* 나의 성장 RPG · 별싹이 — Core Engine, Storage, Audio & UI */
+/* LEVELUP // Tactical Retro RPG — Core Engine, Rank Emblem, Stat Radar & Audio */
 (() => {
   'use strict';
 
   const STORAGE_KEY = 'my_growth_rpg_state_v1';
 
   const COLOR_PALETTE = [
-    { id: 'sky', label: '하늘', main: '#3A82C4', soft: '#E7F2FC', dark: '#286299' },
-    { id: 'coral', label: '산호', main: '#F06449', soft: '#FFEDE8', dark: '#C9462D' },
-    { id: 'sage', label: '민트', main: '#2C9B72', soft: '#E5F6EE', dark: '#1F7756' },
-    { id: 'berry', label: '베리', main: '#D45B7A', soft: '#FCEBF0', dark: '#AA3F5B' },
-    { id: 'gold', label: '햇살', main: '#E09F00', soft: '#FFF5D1', dark: '#A67500' },
-    { id: 'terra', label: '테라', main: '#C96A3B', soft: '#FBEDE5', dark: '#9A4D27' }
+    { id: 'cyan', label: '시안', main: '#4EA8DE', soft: 'rgba(78, 168, 222, 0.14)', dark: '#8ACBF2' },
+    { id: 'sky', label: '스틸', main: '#4EA8DE', soft: 'rgba(78, 168, 222, 0.14)', dark: '#8ACBF2' },
+    { id: 'amber', label: '앰버', main: '#E5A93B', soft: 'rgba(229, 169, 59, 0.14)', dark: '#F2C56B' },
+    { id: 'coral', label: '크림슨', main: '#E06363', soft: 'rgba(224, 99, 99, 0.14)', dark: '#F09090' },
+    { id: 'sage', label: '에메랄드', main: '#34B68A', soft: 'rgba(52, 182, 138, 0.14)', dark: '#66D6AF' },
+    { id: 'berry', label: '인디고', main: '#7A8CE0', soft: 'rgba(122, 140, 224, 0.14)', dark: '#A6B3F2' },
+    { id: 'gold', label: '골드', main: '#E5A93B', soft: 'rgba(229, 169, 59, 0.14)', dark: '#F2C56B' },
+    { id: 'terra', label: '오렌지', main: '#DC8548', soft: 'rgba(220, 133, 72, 0.14)', dark: '#EEA976' }
   ];
+
+  const UI_SWATCHES = COLOR_PALETTE.filter((c) => ['cyan', 'amber', 'coral', 'sage', 'berry', 'terra'].includes(c.id));
 
   const DIFFICULTY_TIERS = [
-    { id: 'easy', label: '가벼움', xp: 10, desc: '5분 내외 · 물 마시기, 스트레칭' },
-    { id: 'medium', label: '보통', xp: 25, desc: '20~30분 · 독서, 걷기' },
-    { id: 'hard', label: '빡셈', xp: 50, desc: '1시간 이상 · 헬스, 집중 공부' },
-    { id: 'mission', label: '특별 미션', xp: 100, desc: '큰 목표 · 완독, 프로젝트 완료' }
+    { id: 'easy', code: 'C', label: '가벼움', xp: 10, desc: '5분 내외 · 기본 루틴' },
+    { id: 'medium', code: 'B', label: '보통', xp: 25, desc: '20~30분 · 독서, 유산소' },
+    { id: 'hard', code: 'A', label: '빡셈', xp: 50, desc: '1시간 이상 · 집중/고강도' },
+    { id: 'mission', code: 'S', label: '미션', xp: 100, desc: '핵심 목표 달성 · 완독' }
   ];
 
-  const EVOLUTION_TIERS = [
-    { minLevel: 1, label: '1단계 새싹' },
-    { minLevel: 5, label: '2단계 아기 탐험가' },
-    { minLevel: 10, label: '3단계 용감한 모험가' },
-    { minLevel: 20, label: '4단계 빛나는 기사' },
-    { minLevel: 30, label: '5단계 마법의 영웅' },
-    { minLevel: 50, label: '6단계 전설의 챔피언' }
+  const RANKS = [
+    { minLevel: 1, code: 'E', label: '입문자', accent: '#8FA0BA', glow: 'rgba(143,160,186,0.22)' },
+    { minLevel: 5, code: 'D', label: '수행자', accent: '#4EA8DE', glow: 'rgba(78,168,222,0.24)' },
+    { minLevel: 10, code: 'C', label: '개척자', accent: '#34B68A', glow: 'rgba(52,182,138,0.24)' },
+    { minLevel: 20, code: 'B', label: '베테랑', accent: '#7A8CE0', glow: 'rgba(122,140,224,0.24)' },
+    { minLevel: 30, code: 'A', label: '마스터', accent: '#E5A93B', glow: 'rgba(229,169,59,0.26)' },
+    { minLevel: 40, code: 'S', label: '그랜드마스터', accent: '#E06363', glow: 'rgba(224,99,99,0.28)' },
+    { minLevel: 50, code: 'SS', label: '레전드', accent: '#F2C56B', glow: 'rgba(242,197,107,0.34)' }
   ];
 
   const TITLES = [
-    { id: 'sprout', name: '새싹 도전자', minLevel: 1 },
-    { id: 'walker', name: '꾸준한 산책러', minLevel: 3 },
-    { id: 'explorer', name: '호기심 탐험가', minLevel: 5 },
-    { id: 'adventurer', name: 'Lv.10 모험가', minLevel: 10 },
-    { id: 'knight', name: '빛나는 기사', minLevel: 20 },
-    { id: 'hero', name: '마법의 영웅', minLevel: 30 },
-    { id: 'legend', name: '전설의 챔피언', minLevel: 50 }
+    { id: 'rookie', name: 'ROOKIE', minLevel: 1 },
+    { id: 'steady', name: 'CONSISTENT', minLevel: 3 },
+    { id: 'operator', name: 'OPERATOR', minLevel: 5 },
+    { id: 'challenger', name: 'CHALLENGER', minLevel: 10 },
+    { id: 'vanguard', name: 'VANGUARD', minLevel: 20 },
+    { id: 'master', name: 'MASTER', minLevel: 30 },
+    { id: 'apex', name: 'APEX', minLevel: 50 }
   ];
 
-  const COSMETICS = [
-    { id: 'scarf', slot: 'neck', name: '산호 뜨개 목도리', icon: '🧣', price: 0, desc: '별싹이의 기본 애착 목도리' },
-    { id: 'glasses', slot: 'eyes', name: '동그란 학자 안경', icon: '👓', price: 120, desc: '지적이고 똑똑한 느낌 UP' },
-    { id: 'star_ribbon', slot: 'head', name: '별빛 리본', icon: '🎀', price: 180, desc: '톡톡 튀는 포인트 리본' },
-    { id: 'explorer_hat', slot: 'head', name: '민트 탐험 모자', icon: '🧢', price: 280, desc: '어디든 떠날 수 있는 모자' },
-    { id: 'cape', slot: 'back', name: '용사 망토', icon: '🦸', price: 450, desc: '바람에 펄럭이는 붉은 망토' },
-    { id: 'wings', slot: 'back', name: '요정 날개', icon: '🪽', price: 700, desc: '반짝반짝 투명한 날개' },
-    { id: 'crown', slot: 'head', name: '황금 왕관', icon: '👑', price: 1000, desc: '꾸준함의 왕에게 어울리는 왕관' },
-    { id: 'rainbow_aura', slot: 'aura', name: '햇살 별 오라', icon: '✨', price: 1500, desc: '몸 주위를 감싸는 빛나는 별빛' }
+  const EMBLEM_SKINS = [
+    { id: 'steel', name: '스틸 기본형', code: 'STD', price: 0, primary: '#9AA8C0', secondary: '#4EA8DE', desc: '기본 전술 프레임' },
+    { id: 'amber', name: '앰버 골드', code: 'GLD', price: 150, primary: '#E5A93B', secondary: '#F2C56B', desc: '고대비 골드 엠블럼' },
+    { id: 'emerald', name: '에메랄드 펄스', code: 'EMR', price: 280, primary: '#34B68A', secondary: '#66D6AF', desc: '밸런스 특화 그린 프레임' },
+    { id: 'crimson', name: '크림슨 코어', code: 'CRM', price: 450, primary: '#E06363', secondary: '#F29494', desc: '하드코어 레드 라인' },
+    { id: 'cobalt', name: '코발트 블레이드', code: 'CBL', price: 700, primary: '#5A7CE6', secondary: '#9BB1FA', desc: '샤프한 네이비-코발트' },
+    { id: 'obsidian', name: '옵시디언 골드', code: 'OBS', price: 1200, primary: '#F5C451', secondary: '#DCE5F5', desc: '최상위 랭크 전용 실버/골드' }
   ];
 
-  const MASCOT_QUOTES = [
-    '오늘도 한 걸음 성장해볼까요?',
-    '작은 기록이 모여 큰 레벨이 돼요!',
-    '3가지 영역을 채우면 +20% 보너스!',
-    '잘하고 있어요, 별싹이가 응원해요!',
-    '보상 상점에서 나에게 선물을 줘봐요.'
+  const STATUS_MESSAGES = [
+    '시스템 정상 가동',
+    '오늘 기록 대기 중',
+    '3영역 달성 시 +20%',
+    '누적 데이터가 랭크를 결정',
+    '보상 목록 점검 가능'
   ];
-
-  const EMOJI_PRESETS = ['📚', '🏃', '💻', '💧', '🧘', '🥗', '🎨', '🎵', '📝', '💪', '🧹', '🌙', '☕', '🎯', '🏆', '🌱'];
 
   function uid(prefix = 'id') {
     return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
@@ -94,6 +95,15 @@
     return COLOR_PALETTE.find((c) => c.id === colorId) || COLOR_PALETTE[0];
   }
 
+  function getTierMeta(tierId, baseXp) {
+    const found = DIFFICULTY_TIERS.find((t) => t.id === tierId);
+    if (found) return found;
+    if (baseXp >= 80) return DIFFICULTY_TIERS[3];
+    if (baseXp >= 40) return DIFFICULTY_TIERS[2];
+    if (baseXp >= 20) return DIFFICULTY_TIERS[1];
+    return DIFFICULTY_TIERS[0];
+  }
+
   /* ========================================
      Level & Bonus Math Engine
      ======================================== */
@@ -121,13 +131,20 @@
     };
   }
 
+  function getRank(level) {
+    let current = RANKS[0];
+    for (const r of RANKS) {
+      if (level >= r.minLevel) current = r;
+    }
+    return current;
+  }
+
   function getStreakDays(logs) {
     const days = new Set(logs.map((l) => l.dateKey));
     if (days.size === 0) return 0;
 
     let count = 0;
     const cursor = new Date();
-    // Allow streak to stay alive if today has no log yet, as long as yesterday did
     if (!days.has(todayKey(cursor))) {
       cursor.setDate(cursor.getDate() - 1);
     }
@@ -149,14 +166,6 @@
   function getTodayCategorySet(logs) {
     const tk = todayKey();
     return new Set(logs.filter((l) => l.dateKey === tk).map((l) => l.categoryId));
-  }
-
-  function getEvolutionTier(level) {
-    let current = EVOLUTION_TIERS[0];
-    for (const tier of EVOLUTION_TIERS) {
-      if (level >= tier.minLevel) current = tier;
-    }
-    return current;
   }
 
   function getTotalEarnedXP(state) {
@@ -182,51 +191,45 @@
      ======================================== */
   function createDefaultState() {
     return {
-      version: 1,
+      version: 2,
       profile: {
-        name: '별싹이',
-        titleId: 'sprout',
+        name: '플레이어',
+        titleId: 'rookie',
         soundOn: true
       },
       coins: 0,
-      ownedCosmetics: ['scarf'],
-      equipped: {
-        neck: 'scarf',
-        eyes: null,
-        head: null,
-        back: null,
-        aura: null
-      },
+      ownedSkins: ['steel'],
+      equippedSkin: 'steel',
       categories: [
-        { id: 'cat_read', name: '독서', icon: '📚', color: 'sky' },
-        { id: 'cat_fit', name: '운동', icon: '🏃', color: 'coral' },
-        { id: 'cat_study', name: '공부', icon: '💻', color: 'sage' },
-        { id: 'cat_habit', name: '습관', icon: '🌱', color: 'berry' }
+        { id: 'cat_read', name: '독서', code: 'INT', color: 'cyan' },
+        { id: 'cat_fit', name: '운동', code: 'STR', color: 'coral' },
+        { id: 'cat_study', name: '공부', code: 'FOC', color: 'sage' },
+        { id: 'cat_habit', name: '습관', code: 'VIT', color: 'amber' }
       ],
       activities: [
-        { id: 'act_read_30', categoryId: 'cat_read', title: '독서 30분', icon: '📖', tier: 'medium', baseXp: 25 },
-        { id: 'act_read_book', categoryId: 'cat_read', title: '책 1권 완독', icon: '🏆', tier: 'mission', baseXp: 100 },
-        { id: 'act_walk', categoryId: 'cat_fit', title: '산책 · 러닝 20분', icon: '👟', tier: 'medium', baseXp: 25 },
-        { id: 'act_gym', categoryId: 'cat_fit', title: '근력 운동 1시간', icon: '💪', tier: 'hard', baseXp: 50 },
-        { id: 'act_stretch', categoryId: 'cat_fit', title: '가벼운 스트레칭', icon: '🧘', tier: 'easy', baseXp: 10 },
-        { id: 'act_study_30', categoryId: 'cat_study', title: '집중 공부 30분', icon: '✍️', tier: 'medium', baseXp: 25 },
-        { id: 'act_study_deep', categoryId: 'cat_study', title: '딥워크 1시간', icon: '🎯', tier: 'hard', baseXp: 50 },
-        { id: 'act_water', categoryId: 'cat_habit', title: '물 한 잔 마시기', icon: '💧', tier: 'easy', baseXp: 10 },
-        { id: 'act_tidy', categoryId: 'cat_habit', title: '책상 정리 정돈', icon: '🧹', tier: 'easy', baseXp: 10 },
-        { id: 'act_journal', categoryId: 'cat_habit', title: '오늘 하루 회고', icon: '📝', tier: 'medium', baseXp: 25 }
+        { id: 'act_read_30', categoryId: 'cat_read', title: '독서 30분', tier: 'medium', baseXp: 25 },
+        { id: 'act_read_book', categoryId: 'cat_read', title: '책 1권 완독', tier: 'mission', baseXp: 100 },
+        { id: 'act_walk', categoryId: 'cat_fit', title: '러닝 · 유산소 20분', tier: 'medium', baseXp: 25 },
+        { id: 'act_gym', categoryId: 'cat_fit', title: '웨이트 트레이닝 1시간', tier: 'hard', baseXp: 50 },
+        { id: 'act_stretch', categoryId: 'cat_fit', title: '스트레칭 · 코어 10분', tier: 'easy', baseXp: 10 },
+        { id: 'act_study_30', categoryId: 'cat_study', title: '집중 학습 30분', tier: 'medium', baseXp: 25 },
+        { id: 'act_study_deep', categoryId: 'cat_study', title: '딥워크 1시간', tier: 'hard', baseXp: 50 },
+        { id: 'act_water', categoryId: 'cat_habit', title: '수분 섭취 · 영양제', tier: 'easy', baseXp: 10 },
+        { id: 'act_tidy', categoryId: 'cat_habit', title: '책상 · 환경 정리', tier: 'easy', baseXp: 10 },
+        { id: 'act_journal', categoryId: 'cat_habit', title: '일간 회고 작성', tier: 'medium', baseXp: 25 }
       ],
       milestones: [
-        { id: 'ms_lv2', scope: 'overall', categoryId: null, targetLevel: 2, title: '달콤한 간식 사먹기', icon: '🍪', claimed: false },
-        { id: 'ms_lv5', scope: 'overall', categoryId: null, targetLevel: 5, title: '좋아하는 카페 음료', icon: '☕', claimed: false },
-        { id: 'ms_fit3', scope: 'category', categoryId: 'cat_fit', targetLevel: 3, title: '맛있는 단백질 · 한 끼', icon: '🥗', claimed: false },
-        { id: 'ms_read5', scope: 'category', categoryId: 'cat_read', targetLevel: 5, title: '새 책 1권 선물하기', icon: '📕', claimed: false },
-        { id: 'ms_lv30', scope: 'overall', categoryId: null, targetLevel: 30, title: '갖고 싶던 위시리스트 선물!', icon: '🎁', claimed: false }
+        { id: 'ms_lv2', scope: 'overall', categoryId: null, targetLevel: 2, title: '가벼운 간식 보상', claimed: false },
+        { id: 'ms_lv5', scope: 'overall', categoryId: null, targetLevel: 5, title: '좋아하는 카페 음료', claimed: false },
+        { id: 'ms_fit3', scope: 'category', categoryId: 'cat_fit', targetLevel: 3, title: '든든한 식사 보상', claimed: false },
+        { id: 'ms_read5', scope: 'category', categoryId: 'cat_read', targetLevel: 5, title: '신간 도서 1권 구매', claimed: false },
+        { id: 'ms_lv30', scope: 'overall', categoryId: null, targetLevel: 30, title: '위시리스트 핵심 장비 구매', claimed: false }
       ],
       shopItems: [
-        { id: 'shop_coffee', title: '아메리카노 1잔 쿠폰', icon: '☕', price: 150 },
-        { id: 'shop_dessert', title: '좋아하는 디저트', icon: '🍰', price: 300 },
-        { id: 'shop_movie', title: '영화 · 드라마 자유시간', icon: '🎬', price: 500 },
-        { id: 'shop_chicken', title: '치킨 · 배달 야식 쿠폰', icon: '🍗', price: 1000 }
+        { id: 'shop_coffee', title: '아메리카노 1잔', price: 150 },
+        { id: 'shop_dessert', title: '디저트 · 베이커리', price: 300 },
+        { id: 'shop_movie', title: '영화 · OTT 자유시간', price: 500 },
+        { id: 'shop_dinner', title: '치킨 · 외식 쿠폰', price: 1000 }
       ],
       coupons: [],
       logs: []
@@ -234,36 +237,46 @@
   }
 
   /* ========================================
-     Storage Adapter (Easy to swap to Cloud later)
+     Storage Adapter (Ready for Cloud Sync)
      ======================================== */
   const StorageAdapter = {
     load() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return createDefaultState();
-        const parsed = JSON.parse(raw);
-        return this.migrate(parsed);
+        return this.migrate(JSON.parse(raw));
       } catch (e) {
         console.warn('Failed to load state, using defaults', e);
         return createDefaultState();
       }
     },
-    save(state) {
+    save(s) {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
       } catch (e) {
         console.warn('Failed to save state', e);
       }
     },
     migrate(parsed) {
       const def = createDefaultState();
+      const cats = Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : def.categories;
       return {
         ...def,
         ...parsed,
-        profile: { ...def.profile, ...(parsed.profile || {}) },
-        equipped: { ...def.equipped, ...(parsed.equipped || {}) },
-        ownedCosmetics: Array.isArray(parsed.ownedCosmetics) && parsed.ownedCosmetics.length ? parsed.ownedCosmetics : def.ownedCosmetics,
-        categories: Array.isArray(parsed.categories) ? parsed.categories : def.categories,
+        version: 2,
+        profile: {
+          name: parsed.profile?.name && parsed.profile.name !== '별싹이' ? parsed.profile.name : def.profile.name,
+          titleId: parsed.profile?.titleId || def.profile.titleId,
+          soundOn: typeof parsed.profile?.soundOn === 'boolean' ? parsed.profile.soundOn : true
+        },
+        ownedSkins: Array.isArray(parsed.ownedSkins) && parsed.ownedSkins.length ? parsed.ownedSkins : def.ownedSkins,
+        equippedSkin: parsed.equippedSkin || def.equippedSkin,
+        categories: cats.map((c, idx) => ({
+          id: c.id,
+          name: c.name,
+          code: c.code || ['INT', 'STR', 'FOC', 'VIT', 'DEX', 'AGI'][idx % 6],
+          color: c.color || 'cyan'
+        })),
         activities: Array.isArray(parsed.activities) ? parsed.activities : def.activities,
         milestones: Array.isArray(parsed.milestones) ? parsed.milestones : def.milestones,
         shopItems: Array.isArray(parsed.shopItems) ? parsed.shopItems : def.shopItems,
@@ -279,7 +292,7 @@
   };
 
   /* ========================================
-     Web Audio Feedback
+     Modern Low-Register Tactical UI Audio
      ======================================== */
   let audioCtx = null;
   function getAudio() {
@@ -293,19 +306,27 @@
     return audioCtx;
   }
 
-  function playTone(freq, startOffset, duration, type = 'triangle', volume = 0.12) {
+  function playFilteredTone(freq, startOffset, duration, type = 'sine', volume = 0.08, filterFreq = 900) {
     if (!state.profile.soundOn) return;
     const ctx = getAudio();
     if (!ctx) return;
     const now = ctx.currentTime + startOffset;
     const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
     const gain = ctx.createGain();
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(filterFreq, now);
+
     osc.type = type;
     osc.frequency.setValueAtTime(freq, now);
+
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(volume, now + 0.008);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-    osc.connect(gain);
+
+    osc.connect(filter);
+    filter.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
     osc.stop(now + duration + 0.02);
@@ -313,213 +334,175 @@
 
   const SoundFX = {
     tap() {
-      playTone(523.25, 0, 0.11, 'triangle', 0.11);
-      playTone(659.25, 0.05, 0.14, 'triangle', 0.1);
+      // Crisp muted mechanical click / low tick
+      playFilteredTone(210, 0, 0.045, 'triangle', 0.09, 650);
+      playFilteredTone(320, 0.02, 0.06, 'sine', 0.06, 900);
     },
     bonus() {
-      playTone(587.33, 0, 0.12, 'triangle', 0.11);
-      playTone(783.99, 0.06, 0.14, 'triangle', 0.11);
-      playTone(1046.5, 0.12, 0.24, 'sine', 0.12);
+      // Calm low-mid confirmation dyad
+      playFilteredTone(261.63, 0, 0.14, 'sine', 0.08, 820);
+      playFilteredTone(392.0, 0.05, 0.22, 'sine', 0.07, 920);
     },
     levelUp() {
-      playTone(523.25, 0, 0.14, 'triangle', 0.13);
-      playTone(659.25, 0.08, 0.14, 'triangle', 0.13);
-      playTone(783.99, 0.16, 0.16, 'triangle', 0.13);
-      playTone(1046.5, 0.25, 0.42, 'sine', 0.15);
+      // Deep tactical RPG rank-up chord (C3 -> G3 -> C4 -> E4)
+      playFilteredTone(130.81, 0, 0.42, 'triangle', 0.09, 480);
+      playFilteredTone(196.0, 0.06, 0.42, 'sine', 0.08, 620);
+      playFilteredTone(261.63, 0.12, 0.48, 'sine', 0.07, 820);
+      playFilteredTone(329.63, 0.18, 0.56, 'sine', 0.05, 920);
     },
     buy() {
-      playTone(740, 0, 0.09, 'sine', 0.11);
-      playTone(987.77, 0.06, 0.18, 'sine', 0.12);
+      // Subtle metallic latch
+      playFilteredTone(293.66, 0, 0.06, 'triangle', 0.07, 720);
+      playFilteredTone(440.0, 0.045, 0.16, 'sine', 0.06, 900);
     },
     boop() {
-      playTone(440, 0, 0.09, 'sine', 0.08);
-      playTone(554.37, 0.05, 0.11, 'sine', 0.08);
+      playFilteredTone(180, 0, 0.05, 'sine', 0.06, 520);
     }
   };
 
   /* ========================================
-     Confetti Burst Canvas
+     Subtle Tactical Spark Burst
      ======================================== */
   const confettiCanvas = document.getElementById('confetti-canvas');
   let confettiAnimId = null;
 
-  function fireConfetti(count = 64) {
+  function fireSparks(count = 40) {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const ctx = confettiCanvas.getContext('2d');
     const w = (confettiCanvas.width = window.innerWidth);
     const h = (confettiCanvas.height = window.innerHeight);
-    const colors = ['#F06449', '#F5B400', '#2C9B72', '#3A82C4', '#D45B7A', '#FFE082'];
+    const colors = ['#E5A93B', '#4EA8DE', '#34B68A', '#DCE5F5'];
 
     const pieces = Array.from({ length: count }, () => ({
-      x: w * (0.25 + Math.random() * 0.5),
-      y: h * (0.25 + Math.random() * 0.18),
-      vx: (Math.random() - 0.5) * 11,
-      vy: -6 - Math.random() * 8,
-      size: 6 + Math.random() * 7,
-      rot: Math.random() * Math.PI * 2,
-      vr: (Math.random() - 0.5) * 0.25,
+      x: w * (0.35 + Math.random() * 0.3),
+      y: h * (0.28 + Math.random() * 0.12),
+      vx: (Math.random() - 0.5) * 9,
+      vy: -4 - Math.random() * 6,
+      size: 3 + Math.random() * 4,
       color: colors[Math.floor(Math.random() * colors.length)],
       life: 1
     }));
 
     if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
-
     function frame() {
       ctx.clearRect(0, 0, w, h);
       let alive = false;
       for (const p of pieces) {
         p.x += p.vx;
         p.y += p.vy;
-        p.vy += 0.28;
-        p.vx *= 0.99;
-        p.rot += p.vr;
-        p.life -= 0.012;
-        if (p.life <= 0 || p.y > h + 30) continue;
+        p.vy += 0.2;
+        p.life -= 0.018;
+        if (p.life <= 0) continue;
         alive = true;
-        ctx.save();
         ctx.globalAlpha = Math.max(0, p.life);
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rot);
         ctx.fillStyle = p.color;
-        ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size * 0.6);
-        ctx.restore();
+        ctx.fillRect(p.x, p.y, p.size, p.size);
       }
-      if (alive) {
-        confettiAnimId = requestAnimationFrame(frame);
-      } else {
-        ctx.clearRect(0, 0, w, h);
-      }
+      ctx.globalAlpha = 1;
+      if (alive) confettiAnimId = requestAnimationFrame(frame);
+      else ctx.clearRect(0, 0, w, h);
     }
     confettiAnimId = requestAnimationFrame(frame);
   }
 
   /* ========================================
-     Star Sprout ("별싹이") SVG Renderer
+     Geometric / Pixel Tactical Rank Emblem SVG
      ======================================== */
-  function renderAvatarSVG(equipped, level) {
-    const eq = equipped || {};
-    const hasAura = eq.aura === 'rainbow_aura' || level >= 30;
-    const hasWings = eq.wings === 'wings';
-    const hasCape = eq.cape === 'cape';
-    const hasScarf = eq.neck === 'scarf';
-    const hasGlasses = eq.glasses === 'glasses';
-    const hasHat = eq.head === 'explorer_hat';
-    const hasRibbon = eq.head === 'star_ribbon';
-    const hasCrown = eq.head === 'crown';
+  function renderEmblemSVG(level, skinId) {
+    const skin = EMBLEM_SKINS.find((s) => s.id === skinId) || EMBLEM_SKINS[0];
+    const rank = getRank(level);
+    const chevrons = level >= 30 ? 3 : level >= 10 ? 2 : 1;
+
+    let chevronPaths = '';
+    for (let i = 0; i < chevrons; i++) {
+      const y = 70 - i * 13;
+      chevronPaths += `<path d="M35 ${y} L50 ${y - 10} L65 ${y}" fill="none" stroke="${i === chevrons - 1 ? skin.primary : skin.secondary}" stroke-width="4.2" stroke-linecap="square" stroke-linejoin="miter"/>`;
+    }
+
+    const outerRing = level >= 20
+      ? `<polygon points="50,3 91,26 91,74 50,97 9,74 9,26" fill="none" stroke="${skin.primary}" stroke-width="1.2" stroke-dasharray="6 4" opacity="0.7"/>`
+      : '';
+
+    const apexDiamond = level >= 5
+      ? `<polygon points="50,15 55,21 50,27 45,21" fill="${skin.primary}"/>`
+      : `<rect x="47" y="18" width="6" height="6" fill="${skin.secondary}"/>`;
 
     return `
-      <svg viewBox="0 0 200 205" width="100%" height="100%" role="img" aria-label="별싹이 캐릭터">
-        <defs>
-          <radialGradient id="bodyGrad" cx="42%" cy="32%" r="65%">
-            <stop offset="0%" stop-color="#FFF9DC"/>
-            <stop offset="55%" stop-color="#FFE6A3"/>
-            <stop offset="100%" stop-color="#F6C86E"/>
-          </radialGradient>
-          <linearGradient id="leafGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#A8DF8C"/>
-            <stop offset="100%" stop-color="#48A36D"/>
-          </linearGradient>
-          <radialGradient id="starGrad" cx="40%" cy="35%" r="65%">
-            <stop offset="0%" stop-color="#FFF9B8"/>
-            <stop offset="60%" stop-color="#FFD44D"/>
-            <stop offset="100%" stop-color="#F0A500"/>
-          </radialGradient>
-        </defs>
+      <svg viewBox="0 0 100 100" width="96" height="96" role="img" aria-label="랭크 ${rank.code} 엠블럼">
+        ${outerRing}
+        <polygon points="50,8 86,29 86,71 50,92 14,71 14,29" fill="#0E1422" stroke="${skin.primary}" stroke-width="2.4"/>
+        <polygon points="50,14 80,31 80,69 50,86 20,69 20,31" fill="none" stroke="#28354D" stroke-width="1.2"/>
+        ${apexDiamond}
+        ${chevronPaths}
+        <rect x="48.5" y="74" width="3" height="7" fill="${skin.secondary}" opacity="0.8"/>
+      </svg>
+    `;
+  }
 
-        <!-- Ground shadow -->
-        <ellipse cx="100" cy="183" rx="46" ry="9" fill="rgba(107, 68, 35, 0.16)"/>
+  /* ========================================
+     Dynamic Polygon Stat Radar Chart SVG
+     ======================================== */
+  function renderRadarSVG(categories) {
+    const list = categories.slice(0, 6);
+    const n = list.length;
+    if (n < 3) {
+      return `<div style="font-family:var(--font-mono);font-size:11px;color:var(--ink-3);text-align:center;">영역 3개 이상 등록 시<br/>레이더 차트 표시</div>`;
+    }
+    const cx = 86;
+    const cy = 70;
+    const maxR = 44;
 
-        ${hasAura ? `
-          <g opacity="0.88">
-            <circle cx="100" cy="112" r="74" fill="none" stroke="#FFD66B" stroke-width="3" stroke-dasharray="10 8"/>
-            <circle cx="100" cy="112" r="64" fill="rgba(255, 240, 175, 0.25)"/>
-            <path d="M28 74 l4 9 l9 4 l-9 4 l-4 9 l-4 -9 l-9 -4 l9 -4z" fill="#FF9E7D"/>
-            <path d="M174 88 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3z" fill="#63C59F"/>
-          </g>
-        ` : ''}
+    const levels = list.map((cat) => getLevelProgress(getCategoryXP(state, cat.id), categoryNeedXP).level);
+    const scaleMax = Math.max(5, ...levels);
 
-        ${hasWings ? `
-          <g>
-            <path d="M62 118 C22 86, 18 128, 56 142 C40 150, 44 166, 68 152 Z" fill="#FFFFFF" fill-opacity="0.9" stroke="#6B4423" stroke-width="3.2" stroke-linejoin="round"/>
-            <path d="M138 118 C178 86, 182 128, 144 142 C160 150, 156 166, 132 152 Z" fill="#FFFFFF" fill-opacity="0.9" stroke="#6B4423" stroke-width="3.2" stroke-linejoin="round"/>
-          </g>
-        ` : ''}
+    const pointAt = (i, ratio) => {
+      const angle = (Math.PI * 2 * i) / n - Math.PI / 2;
+      return [cx + Math.cos(angle) * maxR * ratio, cy + Math.sin(angle) * maxR * ratio];
+    };
 
-        ${hasCape ? `
-          <path d="M66 122 Q44 156 54 178 Q100 186 146 178 Q156 156 134 122 Z" fill="#E3533B" stroke="#6B4423" stroke-width="3.5" stroke-linejoin="round"/>
-        ` : ''}
+    const gridRings = [0.33, 0.66, 1]
+      .map((r) => {
+        const pts = list.map((_, i) => pointAt(i, r).join(',')).join(' ');
+        return `<polygon points="${pts}" fill="none" stroke="#233048" stroke-width="1"/>`;
+      })
+      .join('');
 
-        <!-- Sprout stem, leaf & glowing star -->
-        <g>
-          <path d="M100 62 Q99 42 84 35" fill="none" stroke="#5B8C45" stroke-width="5" stroke-linecap="round"/>
-          <path d="M100 62 Q103 42 118 33" fill="none" stroke="#5B8C45" stroke-width="5" stroke-linecap="round"/>
-          <path d="M84 35 C68 24, 58 34, 64 46 C72 52, 82 46, 84 35 Z" fill="url(#leafGrad)" stroke="#6B4423" stroke-width="3" stroke-linejoin="round"/>
-          <path d="M122 14 L127 25 L139 27 L130 35 L132 47 L122 41 L112 47 L114 35 L105 27 L117 25 Z" fill="url(#starGrad)" stroke="#6B4423" stroke-width="3" stroke-linejoin="round"/>
-        </g>
+    const axes = list
+      .map((_, i) => {
+        const [x, y] = pointAt(i, 1);
+        return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#233048" stroke-width="1"/>`;
+      })
+      .join('');
 
-        <!-- Arms -->
-        <path d="M56 126 C38 118, 30 132, 42 142 C49 147, 56 143, 60 139" fill="#FFE29B" stroke="#6B4423" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M144 126 C162 118, 170 132, 158 142 C151 147, 144 143, 140 139" fill="#FFE29B" stroke="#6B4423" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+    const dataPts = levels
+      .map((lv, i) => {
+        const ratio = Math.max(0.16, lv / scaleMax);
+        return pointAt(i, ratio).join(',');
+      })
+      .join(' ');
 
-        <!-- Body -->
-        <path d="M100 58 C64 58, 48 92, 50 130 C52 158, 63 169, 76 171 L76 180 C76 185, 89 185, 91 178 L93 172 L107 172 L109 178 C111 185, 124 185, 124 180 L124 171 C137 169, 148 158, 150 130 C152 92, 136 58, 100 58 Z" fill="url(#bodyGrad)" stroke="#6B4423" stroke-width="3.8" stroke-linejoin="round"/>
+    const vertices = levels
+      .map((lv, i) => {
+        const ratio = Math.max(0.16, lv / scaleMax);
+        const [x, y] = pointAt(i, ratio);
+        return `<rect x="${x - 2.5}" y="${y - 2.5}" width="5" height="5" fill="#E5A93B"/>`;
+      })
+      .join('');
 
-        <!-- Gloss highlight -->
-        <ellipse cx="78" cy="79" rx="11" ry="6" transform="rotate(-26 78 79)" fill="#FFFFFF" opacity="0.65"/>
+    const labels = list
+      .map((cat, i) => {
+        const [x, y] = pointAt(i, 1.32);
+        return `<text x="${x}" y="${y + 3}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#9AA8C0">${escapeHtml(cat.code || cat.name.slice(0, 3))}</text>`;
+      })
+      .join('');
 
-        <!-- Rosy cheeks -->
-        <ellipse cx="73" cy="112" rx="8" ry="4.5" fill="#FF9E8A" opacity="0.58"/>
-        <ellipse cx="127" cy="112" rx="8" ry="4.5" fill="#FF9E8A" opacity="0.58"/>
-
-        <!-- Eyes -->
-        <circle cx="81" cy="100" r="6.8" fill="#4A2E1B"/>
-        <circle cx="119" cy="100" r="6.8" fill="#4A2E1B"/>
-        <circle cx="78.8" cy="97.5" r="2.5" fill="#FFFFFF"/>
-        <circle cx="116.8" cy="97.5" r="2.5" fill="#FFFFFF"/>
-
-        <!-- Smile -->
-        <path d="M90 107 Q100 123 110 107 Z" fill="#C95F56" stroke="#4A2E1B" stroke-width="2.8" stroke-linejoin="round"/>
-        <path d="M95 113 Q100 118 105 113" fill="#FF9B8D"/>
-
-        ${hasGlasses ? `
-          <g fill="none" stroke="#4A2E1B" stroke-width="3">
-            <circle cx="81" cy="100" r="12" fill="rgba(255,255,255,0.2)"/>
-            <circle cx="119" cy="100" r="12" fill="rgba(255,255,255,0.2)"/>
-            <path d="M93 100 L107 100"/>
-          </g>
-        ` : ''}
-
-        ${hasScarf ? `
-          <g>
-            <path d="M58 124 Q100 139 142 124 C146 130 144 139 138 141 Q100 153 62 141 C56 139 54 130 58 124 Z" fill="#F06449" stroke="#6B4423" stroke-width="3.2" stroke-linejoin="round"/>
-            <path d="M114 134 L126 132 L132 162 L118 164 Z" fill="#F06449" stroke="#6B4423" stroke-width="3" stroke-linejoin="round"/>
-            <path d="M116 144 L128 142 M118 154 L130 152" stroke="#C9462D" stroke-width="2.2" stroke-linecap="round"/>
-          </g>
-        ` : ''}
-
-        ${hasRibbon ? `
-          <g transform="translate(66, 66) rotate(-18)">
-            <path d="M0 0 C-14 -12, -16 10, 0 4 C16 10, 14 -12, 0 0 Z" fill="#FF799A" stroke="#6B4423" stroke-width="2.6" stroke-linejoin="round"/>
-            <circle cx="0" cy="2" r="4" fill="#FFD147" stroke="#6B4423" stroke-width="2.2"/>
-          </g>
-        ` : ''}
-
-        ${hasHat ? `
-          <g>
-            <path d="M62 72 Q100 42 138 72 Z" fill="#3BA881" stroke="#6B4423" stroke-width="3.4" stroke-linejoin="round"/>
-            <ellipse cx="100" cy="72" rx="44" ry="9" fill="#2C9B72" stroke="#6B4423" stroke-width="3.2"/>
-            <circle cx="100" cy="59" r="5.5" fill="#FFD147" stroke="#6B4423" stroke-width="2.2"/>
-          </g>
-        ` : ''}
-
-        ${hasCrown ? `
-          <g>
-            <path d="M74 68 L70 43 L88 55 L100 36 L112 55 L130 43 L126 68 Z" fill="#FFD147" stroke="#6B4423" stroke-width="3.2" stroke-linejoin="round"/>
-            <circle cx="100" cy="58" r="4" fill="#F06449"/>
-            <circle cx="84" cy="60" r="3" fill="#3A82C4"/>
-            <circle cx="116" cy="60" r="3" fill="#2C9B72"/>
-          </g>
-        ` : ''}
+    return `
+      <svg viewBox="0 0 172 140" width="100%" height="100%" role="img" aria-label="스탯 레이더 차트">
+        ${gridRings}
+        ${axes}
+        <polygon points="${dataPts}" fill="rgba(78, 168, 222, 0.24)" stroke="#4EA8DE" stroke-width="1.8"/>
+        ${vertices}
+        ${labels}
       </svg>
     `;
   }
@@ -528,14 +511,11 @@
      UI State
      ======================================== */
   let state = StorageAdapter.load();
-  let activeTab = 'today'; // today | growth | rewards | history
+  let activeTab = 'today';
   let activeCategoryFilter = 'all';
-  let activeRewardSubtab = 'milestones'; // milestones | shop | avatar
-  let quoteIndex = 0;
+  let activeRewardSubtab = 'milestones';
+  let statusMsgIdx = 0;
 
-  /* ========================================
-     DOM Refs & Helpers
-     ======================================== */
   const el = (id) => document.getElementById(id);
 
   function showToast(msg, type = '') {
@@ -544,7 +524,7 @@
     div.className = `toast ${type}`;
     div.textContent = msg;
     container.appendChild(div);
-    setTimeout(() => div.remove(), 2700);
+    setTimeout(() => div.remove(), 2600);
   }
 
   function showFloatingFX(text, isBonus = false) {
@@ -553,18 +533,16 @@
     div.className = `fx-pop ${isBonus ? 'bonus' : ''}`;
     div.textContent = text;
     layer.appendChild(div);
-    setTimeout(() => div.remove(), 1100);
+    setTimeout(() => div.remove(), 1000);
   }
 
-  function bounceAvatar(bubbleText) {
-    const wrap = el('avatar-wrap');
-    wrap.classList.remove('hop');
-    void wrap.offsetWidth;
-    wrap.classList.add('hop');
-    if (bubbleText) {
-      el('hero-bubble').textContent = bubbleText;
-    }
-    setTimeout(() => wrap.classList.remove('hop'), 600);
+  function pulseEmblem(statusText) {
+    const box = el('emblem-box');
+    box.classList.remove('hop');
+    void box.offsetWidth;
+    box.classList.add('hop');
+    if (statusText) el('hero-status-text').textContent = statusText;
+    setTimeout(() => box.classList.remove('hop'), 400);
   }
 
   function countClaimableMilestones() {
@@ -603,7 +581,6 @@
     const todayCatsAfter = new Set(todayCatsBefore);
     todayCatsAfter.add(act.categoryId);
 
-    // Estimate streak including today
     const streakBefore = getStreakDays(state.logs);
     const hasTodayLog = state.logs.some((l) => l.dateKey === tk);
     const streakForCalc = hasTodayLog ? streakBefore : streakBefore + 1;
@@ -619,7 +596,6 @@
       activityId: act.id,
       categoryId: act.categoryId,
       title: act.title,
-      icon: act.icon || (cat ? cat.icon : '⭐'),
       baseXp: act.baseXp,
       earnedXp,
       streakPct,
@@ -653,7 +629,6 @@
 
     StorageAdapter.save(state);
 
-    // Visual & Audio Juice
     if (cardEl) {
       cardEl.classList.remove('just-done');
       void cardEl.offsetWidth;
@@ -662,27 +637,27 @@
 
     if (nextOverall > prevOverall || nextCatLv > prevCatLv) {
       SoundFX.levelUp();
-      fireConfetti(84);
-      bounceAvatar(`우와! 레벨업! 축하해요!`);
+      fireSparks(52);
+      pulseEmblem(`레벨 상승 · LV.${String(nextOverall).padStart(2, '0')}`);
       openLevelUpModal({
-        title: nextOverall > prevOverall ? `종합 Lv.${nextOverall} 달성!` : `${cat ? cat.name : '영역'} Lv.${nextCatLv} 달성!`,
+        title: nextOverall > prevOverall ? `LV.${nextOverall} 달성` : `${cat ? cat.name : '영역'} LV.${nextCatLv} 달성`,
         subtitle:
           nextOverall > prevOverall && nextCatLv > prevCatLv
-            ? `${cat ? cat.name : '영역'}도 Lv.${nextCatLv}로 함께 올랐어요!`
-            : `꾸준한 기록으로 한 단계 더 성장했어요.`,
+            ? `${cat ? cat.name : '영역'} 스탯도 LV.${nextCatLv}로 동시 상승`
+            : `누적 경험치 기준 충족`,
         bonusCoins: entry.bonusCoins,
         newLevel: nextOverall
       });
     } else if (triggeredBalanceNow) {
       SoundFX.bonus();
-      fireConfetti(42);
-      showFloatingFX(`밸런스 +20%! +${earnedXp} XP`, true);
-      showToast(`오늘 3영역 밸런스 보너스 발동! (+20%)`, 'bonus');
-      bounceAvatar('3가지 영역 달성! 정말 균형 잡혔어요!');
+      fireSparks(28);
+      showFloatingFX(`BALANCE +20% // +${earnedXp}`, true);
+      showToast('오늘 3영역 밸런스 보너스 활성화 (+20%)', 'bonus');
+      pulseEmblem('밸런스 보너스 활성 (+20%)');
     } else {
       SoundFX.tap();
       showFloatingFX(`+${earnedXp} XP`, false);
-      bounceAvatar(`${act.title} 완료! +${earnedXp} XP`);
+      pulseEmblem(`기록 완료 · +${earnedXp} XP`);
     }
 
     renderAll();
@@ -695,7 +670,7 @@
     state.logs.splice(idx, 1);
     state.coins = Math.max(0, state.coins - (removed.earnedXp || 0) - (removed.bonusCoins || 0));
     StorageAdapter.save(state);
-    showToast(`'${removed.title}' 기록을 취소했어요.`);
+    showToast(`'${removed.title}' 기록 취소`);
     renderAll();
   }
 
@@ -703,12 +678,12 @@
     const m = state.milestones.find((x) => x.id === milestoneId);
     if (!m || m.claimed) return;
     m.claimed = true;
-    state.coins += 50; // small bonus for claiming!
+    state.coins += 50;
     StorageAdapter.save(state);
     SoundFX.levelUp();
-    fireConfetti(72);
-    bounceAvatar(`보상 달성! 나에게 선물을 줘요!`);
-    openSimpleCelebration('보상 달성!', `${m.icon} ${m.title}`, '+50 축하 코인도 함께 드렸어요!');
+    fireSparks(44);
+    pulseEmblem('보상 수령 완료');
+    openSimpleCelebration('보상 수령 완료', m.title, '추가 보너스 +50 코인 지급');
     renderAll();
   }
 
@@ -716,22 +691,20 @@
     const item = state.shopItems.find((x) => x.id === itemId);
     if (!item) return;
     if (state.coins < item.price) {
-      showToast(`코인이 ${item.price - state.coins}개 부족해요.`);
+      showToast(`코인 ${item.price - state.coins} 부족`);
       return;
     }
     state.coins -= item.price;
     state.coupons.unshift({
       id: uid('cpn'),
       title: item.title,
-      icon: item.icon,
       price: item.price,
       boughtAt: new Date().toISOString(),
       used: false
     });
     StorageAdapter.save(state);
     SoundFX.buy();
-    fireConfetti(48);
-    showToast(`'${item.title}' 쿠폰을 구매했어요!`, 'bonus');
+    showToast(`'${item.title}' 쿠폰 발급 완료`, 'bonus');
     renderAll();
   }
 
@@ -744,25 +717,25 @@
     renderAll();
   }
 
-  function buyOrEquipCosmetic(cosmeticId) {
-    const item = COSMETICS.find((c) => c.id === cosmeticId);
-    if (!item) return;
-    const owned = state.ownedCosmetics.includes(item.id);
+  function buyOrEquipSkin(skinId) {
+    const skin = EMBLEM_SKINS.find((s) => s.id === skinId);
+    if (!skin) return;
+    const owned = state.ownedSkins.includes(skin.id);
     if (!owned) {
-      if (state.coins < item.price) {
-        showToast(`코인이 ${item.price - state.coins}개 부족해요.`);
+      if (state.coins < skin.price) {
+        showToast(`코인 ${skin.price - state.coins} 부족`);
         return;
       }
-      state.coins -= item.price;
-      state.ownedCosmetics.push(item.id);
-      state.equipped[item.slot] = item.id;
+      state.coins -= skin.price;
+      state.ownedSkins.push(skin.id);
+      state.equippedSkin = skin.id;
       SoundFX.buy();
-      fireConfetti(42);
-      bounceAvatar(`${item.name} 장착! 정말 잘 어울려요!`);
+      fireSparks(28);
+      showToast(`'${skin.name}' 적용 완료`, 'bonus');
     } else {
-      state.equipped[item.slot] = state.equipped[item.slot] === item.id ? null : item.id;
+      state.equippedSkin = skin.id;
       SoundFX.boop();
-      bounceAvatar(state.equipped[item.slot] ? `${item.name} 착용 완료!` : `${item.name} 잠시 벗었어요!`);
+      showToast(`'${skin.name}' 장착`);
     }
     StorageAdapter.save(state);
     renderAll();
@@ -774,17 +747,16 @@
     state.profile.titleId = t.id;
     StorageAdapter.save(state);
     SoundFX.boop();
-    showToast(`칭호를 '${t.name}'(으)로 바꿨어요.`);
     renderAll();
   }
 
   /* ========================================
-     Render: Hero Column
+     Render: Hero Status Window
      ======================================== */
   function renderHero() {
     const totalXp = getTotalEarnedXP(state);
     const prog = getLevelProgress(totalXp, overallNeedXP);
-    const tier = getEvolutionTier(prog.level);
+    const rank = getRank(prog.level);
     const streak = getStreakDays(state.logs);
     const streakPct = getStreakBonusPct(streak);
     const tk = todayKey();
@@ -792,10 +764,12 @@
     const todayXp = todayLogs.reduce((s, l) => s + l.earnedXp, 0);
     const todayCats = getTodayCategorySet(state.logs);
 
-    el('hero-level-pill').textContent = `Lv. ${prog.level}`;
-    el('hero-tier-pill').textContent = tier.label;
-    el('avatar-wrap').innerHTML = renderAvatarSVG(state.equipped, prog.level);
-    el('hero-name').textContent = state.profile.name || '별싹이';
+    el('emblem-box').innerHTML = renderEmblemSVG(prog.level, state.equippedSkin);
+    el('hero-rank-code').textContent = `RANK ${rank.code}`;
+    el('radar-box').innerHTML = renderRadarSVG(state.categories);
+    el('hero-tier-label').textContent = `${rank.code} · ${rank.label}`;
+    el('hero-name').textContent = state.profile.name || '플레이어';
+    el('hero-level-inline').textContent = `LV.${String(prog.level).padStart(2, '0')}`;
     el('hero-title').textContent = getActiveTitleName(prog.level);
     el('hero-coins').textContent = state.coins.toLocaleString('ko-KR');
 
@@ -805,36 +779,33 @@
     track.setAttribute('aria-valuemax', prog.needXp);
     track.setAttribute('aria-valuenow', prog.currentXp);
 
-    el('stat-streak').textContent = `${streak}일`;
-    el('stat-streak-bonus').textContent = streakPct > 0 ? `보너스 +${streakPct}%` : '3일 연속 +10%';
+    el('stat-streak').textContent = `${streak}D`;
+    el('stat-streak-bonus').textContent = streakPct > 0 ? `+${streakPct}% 활성` : '3D +10%';
 
     const balanceBox = el('balance-box');
     balanceBox.classList.toggle('balanced', todayCats.size >= 3);
     el('balance-dots').innerHTML = [0, 1, 2]
       .map((i) => `<span class="b-dot ${i < todayCats.size ? 'filled' : ''}"></span>`)
       .join('');
-    el('stat-balance-text').textContent = todayCats.size >= 3 ? '발동 완료 +20%' : `${todayCats.size}/3 영역 (+20%)`;
+    el('stat-balance-text').textContent = todayCats.size >= 3 ? '+20% 활성' : `${todayCats.size}/3 (+20%)`;
 
     el('stat-today-xp').textContent = `${todayXp}`;
-    el('stat-today-count').textContent = `${todayLogs.length}회 기록`;
+    el('stat-today-count').textContent = `${todayLogs.length} LOGS`;
 
-    // Sound icon
     el('btn-sound-toggle').innerHTML = state.profile.soundOn
-      ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`
-      : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
+      ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>`
+      : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
 
-    // Reward notification dots
     const claimable = countClaimableMilestones();
     el('desktop-reward-dot').hidden = claimable === 0;
     el('mobile-reward-dot').hidden = claimable === 0;
 
-    // Next milestone bar
     const unclaimed = state.milestones.filter((m) => !m.claimed);
     const bar = el('next-milestone-bar');
     if (unclaimed.length === 0) {
-      el('next-milestone-kicker').textContent = '마일스톤';
-      el('next-milestone-title').textContent = '모든 보상을 달성했어요! 새 보상을 추가해보세요';
-      el('next-milestone-badge').textContent = '추가하기';
+      el('next-milestone-kicker').textContent = 'MILESTONE';
+      el('next-milestone-title').textContent = '모든 목표 완료 · 새 보상 등록 가능';
+      el('next-milestone-badge').textContent = 'ADD';
       el('next-milestone-badge').className = 'next-milestone-badge';
     } else {
       const annotated = unclaimed.map((m) => {
@@ -844,14 +815,14 @@
             : getLevelProgress(getCategoryXP(state, m.categoryId), categoryNeedXP).level;
         const diff = m.targetLevel - curLv;
         const cat = state.categories.find((c) => c.id === m.categoryId);
-        const cond = m.scope === 'overall' ? `종합 Lv.${m.targetLevel}` : `${cat ? cat.name : '영역'} Lv.${m.targetLevel}`;
+        const cond = m.scope === 'overall' ? `LV.${m.targetLevel}` : `${cat ? cat.code : 'STAT'} LV.${m.targetLevel}`;
         return { m, diff, cond };
       });
       annotated.sort((a, b) => a.diff - b.diff);
       const best = annotated[0];
-      el('next-milestone-kicker').textContent = best.diff <= 0 ? '수령 가능한 보상!' : '다음 보상 목표';
-      el('next-milestone-title').textContent = `${best.m.icon} ${best.cond} · ${best.m.title}`;
-      el('next-milestone-badge').textContent = best.diff <= 0 ? '받기' : `-${best.diff} Lv`;
+      el('next-milestone-kicker').textContent = best.diff <= 0 ? 'UNLOCKED' : 'NEXT REWARD';
+      el('next-milestone-title').textContent = `${best.cond} · ${best.m.title}`;
+      el('next-milestone-badge').textContent = best.diff <= 0 ? 'CLAIM' : `-${best.diff} LV`;
       el('next-milestone-badge').className = `next-milestone-badge ${best.diff <= 0 ? 'ready' : ''}`;
     }
     bar.onclick = () => {
@@ -861,14 +832,13 @@
   }
 
   /* ========================================
-     Render: Tab 1 — 오늘 (One-Tap Deck)
+     Tab 1: 오늘 (One-Tap Action Deck)
      ======================================== */
   function renderTodayTab() {
     const tk = todayKey();
     const todayLogs = state.logs.filter((l) => l.dateKey === tk);
     const streak = getStreakDays(state.logs);
-    const hasTodayLog = todayLogs.length > 0;
-    const calcStreak = hasTodayLog ? streak : streak + 1;
+    const calcStreak = todayLogs.length > 0 ? streak : streak + 1;
     const todayCats = getTodayCategorySet(state.logs);
 
     const doneCountMap = {};
@@ -883,13 +853,13 @@
 
     const chipsHtml = `
       <div class="chip-row" role="tablist" aria-label="영역 필터">
-        <button type="button" class="chip ${activeCategoryFilter === 'all' ? 'active' : ''}" data-filter="all">전체</button>
+        <button type="button" class="chip ${activeCategoryFilter === 'all' ? 'active' : ''}" data-filter="all">ALL</button>
         ${state.categories
           .map((cat) => {
             const c = getColor(cat.color);
             return `<button type="button" class="chip ${activeCategoryFilter === cat.id ? 'active' : ''}" data-filter="${cat.id}">
               <span class="chip-dot" style="background:${c.main}"></span>
-              ${escapeHtml(cat.icon)} ${escapeHtml(cat.name)}
+              ${escapeHtml(cat.code)} · ${escapeHtml(cat.name)}
             </button>`;
           })
           .join('')}
@@ -898,30 +868,32 @@
 
     const cardsHtml =
       filtered.length === 0
-        ? `<div class="panel empty-state"><span class="big-emoji">🌱</span>이 영역에 아직 활동이 없어요.<br/>오른쪽 위 + 버튼으로 첫 활동을 추가해보세요!</div>`
+        ? `<div class="panel empty-state">등록된 활동이 없습니다. + 활동 추가 버튼으로 등록하세요.</div>`
         : `<div class="activity-grid">
             ${filtered
               .map((act) => {
                 const cat = state.categories.find((c) => c.id === act.categoryId);
-                const c = getColor(cat ? cat.color : 'sky');
+                const c = getColor(cat ? cat.color : 'cyan');
+                const tierMeta = getTierMeta(act.tier, act.baseXp);
                 const afterCats = new Set(todayCats);
                 afterCats.add(act.categoryId);
                 const { earnedXp, totalPct } = computeEffectiveXP(act.baseXp, calcStreak, afterCats.size);
                 const count = doneCountMap[act.id] || 0;
                 return `
                   <button type="button" class="activity-card" data-log-activity="${act.id}">
-                    ${count > 0 ? `<span class="done-count-badge">오늘 ${count}회</span>` : ''}
-                    <span class="activity-icon" style="background:${c.soft}">${escapeHtml(act.icon || '⭐')}</span>
+                    ${count > 0 ? `<span class="done-count-badge">×${count}</span>` : ''}
+                    <span class="activity-accent-bar" style="background:${c.main}"></span>
                     <span class="activity-info">
                       <span class="activity-title">${escapeHtml(act.title)}</span>
                       <span class="activity-meta">
                         <span class="cat-tag" style="background:${c.soft};color:${c.dark}">${escapeHtml(cat ? cat.name : '기타')}</span>
-                        ${totalPct > 0 ? `<span>보너스 +${totalPct}%</span>` : `<span>기본 ${act.baseXp} XP</span>`}
+                        <span class="tier-tag">${tierMeta.code}</span>
+                        ${totalPct > 0 ? `<span style="color:var(--emerald)">+${totalPct}%</span>` : `<span>${act.baseXp} XP</span>`}
                       </span>
                     </span>
                     <span class="activity-xp-btn">
                       <span class="xp-val">+${earnedXp}</span>
-                      <span class="xp-lbl">XP · C</span>
+                      <span class="xp-lbl">XP / C</span>
                     </span>
                   </button>
                 `;
@@ -931,34 +903,36 @@
 
     const logHtml =
       todayLogs.length === 0
-        ? `<div class="empty-state">아직 오늘 기록이 없어요. 위 활동 버튼을 한 번 눌러 시작해보세요!</div>`
+        ? `<div class="empty-state">오늘 기록된 항목이 없습니다.</div>`
         : `<div class="log-list">
             ${todayLogs
-              .map(
-                (l) => `
-              <div class="log-item">
-                <div class="log-item-left">
-                  <span class="log-emoji">${escapeHtml(l.icon)}</span>
-                  <div class="log-text">
-                    <div class="log-title">${escapeHtml(l.title)}</div>
-                    <div class="log-time">${formatTime(l.createdAt)}${l.balancePct > 0 ? ' · 밸런스 +20%' : ''}${l.streakPct > 0 ? ` · 스트릭 +${l.streakPct}%` : ''}</div>
+              .map((l) => {
+                const cat = state.categories.find((c) => c.id === l.categoryId);
+                const col = getColor(cat ? cat.color : 'cyan').main;
+                return `
+                  <div class="log-item">
+                    <div class="log-item-left">
+                      <span class="log-code-dot" style="background:${col}"></span>
+                      <div class="log-text">
+                        <div class="log-title">${escapeHtml(l.title)}</div>
+                        <div class="log-time">${formatTime(l.createdAt)}${l.balancePct > 0 ? ' · BAL+20%' : ''}${l.streakPct > 0 ? ` · STK+${l.streakPct}%` : ''}</div>
+                      </div>
+                    </div>
+                    <div class="log-item-right">
+                      <span class="log-gain">+${l.earnedXp}</span>
+                      <button type="button" class="undo-btn" data-undo-log="${l.id}">취소</button>
+                    </div>
                   </div>
-                </div>
-                <div class="log-item-right">
-                  <span class="log-gain">+${l.earnedXp} XP</span>
-                  <button type="button" class="undo-btn" data-undo-log="${l.id}">취소</button>
-                </div>
-              </div>
-            `
-              )
+                `;
+              })
               .join('')}
           </div>`;
 
     return `
       <div class="section-header">
         <div>
-          <h2 class="section-title">오늘의 원탭 기록</h2>
-          <p class="section-sub">버튼을 누르면 경험치와 코인이 바로 쌓여요</p>
+          <h2 class="section-title">오늘의 기록</h2>
+          <p class="section-sub">항목 탭 즉시 XP · 코인 적립</p>
         </div>
         <button type="button" class="btn-primary" id="btn-add-activity-inline">+ 활동 추가</button>
       </div>
@@ -967,7 +941,7 @@
 
       <section class="panel stack-top">
         <div class="section-header" style="margin-bottom:10px">
-          <h3 class="section-title" style="font-size:18px">오늘 기록한 활동 (${todayLogs.length})</h3>
+          <h3 class="section-title" style="font-size:15px">오늘 로그 <span class="mono" style="color:var(--ink-3)">(${todayLogs.length})</span></h3>
         </div>
         ${logHtml}
       </section>
@@ -975,7 +949,7 @@
   }
 
   /* ========================================
-     Render: Tab 2 — 성장 (Categories, Weights, Manage)
+     Tab 2: 스탯 (Categories, Weights, Manage)
      ======================================== */
   function renderGrowthTab() {
     const catCards = state.categories
@@ -988,25 +962,25 @@
           <div class="cat-card">
             <div class="cat-card-top">
               <div class="cat-identity">
-                <div class="cat-icon-box" style="background:${c.soft}">${escapeHtml(cat.icon)}</div>
+                <div class="cat-code-badge" style="background:${c.soft};border-color:${c.main};color:${c.dark}">${escapeHtml(cat.code)}</div>
                 <div>
                   <div class="cat-name">${escapeHtml(cat.name)}</div>
-                  <div class="cat-total">누적 ${xp.toLocaleString('ko-KR')} XP · 활동 ${actCount}개</div>
+                  <div class="cat-total">${xp.toLocaleString('ko-KR')} XP · ${actCount} 항목</div>
                 </div>
               </div>
-              <span class="cat-level-badge" style="background:${c.main}">Lv.${prog.level}</span>
+              <span class="cat-level-badge" style="background:${c.main}">LV.${prog.level}</span>
             </div>
             <div>
-              <div class="xp-label-row" style="font-size:12px">
-                <span>다음 레벨까지</span>
-                <span class="xp-numbers">${prog.currentXp} / ${prog.needXp} XP</span>
+              <div class="xp-label-row" style="font-size:11.5px">
+                <span>다음 레벨</span>
+                <span class="xp-numbers">${prog.currentXp} / ${prog.needXp}</span>
               </div>
               <div class="xp-track thin">
                 <div class="xp-fill" style="width:${prog.percent}%; background:${c.main}"></div>
               </div>
             </div>
             <div class="cat-actions">
-              <button type="button" class="btn-secondary" style="padding:6px 10px;font-size:12.5px" data-edit-cat="${cat.id}">수정</button>
+              <button type="button" class="btn-secondary" style="padding:5px 9px;font-size:11.5px" data-edit-cat="${cat.id}">수정</button>
               <button type="button" class="btn-danger" data-del-cat="${cat.id}">삭제</button>
             </div>
           </div>
@@ -1017,16 +991,15 @@
     const actRows = state.activities
       .map((act) => {
         const cat = state.categories.find((c) => c.id === act.categoryId);
-        const c = getColor(cat ? cat.color : 'sky');
+        const c = getColor(cat ? cat.color : 'cyan');
+        const t = getTierMeta(act.tier, act.baseXp);
         return `
           <div class="log-item">
             <div class="log-item-left">
-              <span class="log-emoji">${escapeHtml(act.icon)}</span>
+              <span class="log-code-dot" style="background:${c.main}"></span>
               <div class="log-text">
                 <div class="log-title">${escapeHtml(act.title)}</div>
-                <div class="log-time">
-                  <span style="color:${c.dark};font-weight:700">${escapeHtml(cat ? cat.name : '기타')}</span> · 기본 ${act.baseXp} XP
-                </div>
+                <div class="log-time">${escapeHtml(cat ? cat.code : 'ETC')} · ${t.code} · ${act.baseXp} XP</div>
               </div>
             </div>
             <div class="log-item-right">
@@ -1041,18 +1014,18 @@
     return `
       <div class="section-header">
         <div>
-          <h2 class="section-title">성장 영역 (스탯)</h2>
-          <p class="section-sub">원하는 영역을 자유롭게 추가하고 관리하세요</p>
+          <h2 class="section-title">성장 스탯</h2>
+          <p class="section-sub">영역별 레벨 및 활동 가중치 관리</p>
         </div>
         <button type="button" class="btn-primary" id="btn-add-cat">+ 영역 추가</button>
       </div>
-      <div class="category-grid">${catCards || `<div class="panel empty-state">첫 성장 영역을 추가해보세요!</div>`}</div>
+      <div class="category-grid">${catCards}</div>
 
       <section class="panel stack-top">
         <div class="section-header" style="margin-bottom:10px">
           <div>
-            <h3 class="section-title" style="font-size:18px">활동 목록 관리</h3>
-            <p class="section-sub">난이도 등급을 고르거나 XP를 직접 정할 수 있어요</p>
+            <h3 class="section-title" style="font-size:15px">활동 목록</h3>
+            <p class="section-sub">등급 선택 또는 XP 직접 지정</p>
           </div>
           <button type="button" class="btn-secondary" id="btn-add-act-growth">+ 활동 추가</button>
         </div>
@@ -1060,30 +1033,30 @@
       </section>
 
       <section class="panel stack-top">
-        <h3 class="section-title" style="font-size:18px;margin-bottom:10px">경험치 가중치 & 레벨업 규칙</h3>
+        <h3 class="section-title" style="font-size:15px;margin-bottom:10px">경험치 가중치 기준</h3>
         <div class="weight-grid">
           ${DIFFICULTY_TIERS.map(
             (t) => `
             <div class="weight-box">
-              <div class="tier">${t.label}</div>
+              <div class="tier">RANK ${t.code} · ${t.label}</div>
               <div class="xp">${t.xp} XP</div>
               <div class="desc">${t.desc}</div>
             </div>
           `
           ).join('')}
         </div>
-        <p class="section-sub" style="margin-top:12px;line-height:1.6">
-          • <strong>종합 레벨</strong>: 50 + 20 × (레벨 - 1) XP (Lv.30 누적 약 9,570 XP ≈ 2~3달 꾸준함)<br/>
-          • <strong>영역별 레벨</strong>: 30 + 15 × (레벨 - 1) XP<br/>
-          • <strong>스트릭 보너스</strong>: 3일 +10% · 7일 +20% · 14일 +30% · 30일 +50%<br/>
-          • <strong>밸런스 보너스</strong>: 하루에 3개 이상 다른 영역 기록 시 +20%
+        <p class="section-sub mono" style="margin-top:12px;line-height:1.7;font-size:11.5px">
+          • OVERALL : 50 + 20 × (LV - 1) XP (LV.30 누적 9,570 XP)<br/>
+          • STAT    : 30 + 15 × (LV - 1) XP<br/>
+          • STREAK  : 3D +10% · 7D +20% · 14D +30% · 30D +50%<br/>
+          • BALANCE : 당일 3개 이상 영역 달성 시 +20%
         </p>
       </section>
     `;
   }
 
   /* ========================================
-     Render: Tab 3 — 보상 (Milestones, Coin Shop, Avatar)
+     Tab 3: 보상 (Milestones, Shop, Emblem Skins)
      ======================================== */
   function renderRewardsTab() {
     const overallLv = getLevelProgress(getTotalEarnedXP(state), overallNeedXP).level;
@@ -1092,7 +1065,7 @@
       <div class="subtab-bar">
         <button type="button" class="chip ${activeRewardSubtab === 'milestones' ? 'active' : ''}" data-rsub="milestones">레벨 보상</button>
         <button type="button" class="chip ${activeRewardSubtab === 'shop' ? 'active' : ''}" data-rsub="shop">코인 상점</button>
-        <button type="button" class="chip ${activeRewardSubtab === 'avatar' ? 'active' : ''}" data-rsub="avatar">캐릭터 꾸미기</button>
+        <button type="button" class="chip ${activeRewardSubtab === 'emblem' ? 'active' : ''}" data-rsub="emblem">엠블럼 · 칭호</button>
       </div>
     `;
 
@@ -1107,24 +1080,24 @@
               : getLevelProgress(getCategoryXP(state, m.categoryId), categoryNeedXP).level;
           const unlocked = curLv >= m.targetLevel;
           const cond =
-            m.scope === 'overall' ? `종합 Lv.${m.targetLevel}` : `${cat ? cat.name : '영역'} Lv.${m.targetLevel}`;
+            m.scope === 'overall' ? `OVERALL LV.${m.targetLevel}` : `${cat ? cat.code : 'STAT'} LV.${m.targetLevel}`;
           return `
             <div class="reward-card ${m.claimed ? 'claimed' : unlocked ? 'unlocked' : ''}">
               <div class="reward-top">
                 <div>
                   <div class="reward-title">${escapeHtml(m.title)}</div>
-                  <div class="reward-cond">${escapeHtml(cond)} (현재 Lv.${curLv})</div>
+                  <div class="reward-cond">${escapeHtml(cond)} (현재 LV.${curLv})</div>
                 </div>
-                <span class="reward-icon">${escapeHtml(m.icon)}</span>
+                <span class="reward-code">LV.${m.targetLevel}</span>
               </div>
               <div class="reward-footer">
                 <button type="button" class="undo-btn" data-del-ms="${m.id}">삭제</button>
                 ${
                   m.claimed
-                    ? `<span class="cat-tag" style="background:var(--sage-soft);color:var(--sage-dark);padding:6px 11px">수령 완료</span>`
+                    ? `<span class="cat-tag mono" style="background:var(--emerald-soft);color:var(--emerald);padding:5px 9px">CLAIMED</span>`
                     : unlocked
-                    ? `<button type="button" class="btn-primary sage" style="padding:8px 14px;font-size:13.5px" data-claim-ms="${m.id}">보상 받기</button>`
-                    : `<span class="cat-tag" style="background:var(--surface-soft);color:var(--ink-3);padding:6px 11px">${m.targetLevel - curLv} 레벨 남음</span>`
+                    ? `<button type="button" class="btn-primary emerald" style="padding:7px 12px;font-size:12.5px" data-claim-ms="${m.id}">보상 수령</button>`
+                    : `<span class="cat-tag mono" style="background:var(--surface-2);color:var(--ink-3);padding:5px 9px">-${m.targetLevel - curLv} LV</span>`
                 }
               </div>
             </div>
@@ -1135,12 +1108,12 @@
       body = `
         <div class="section-header">
           <div>
-            <h2 class="section-title">레벨 달성 현실 보상</h2>
-            <p class="section-sub">목표 레벨에 도달하면 나에게 주는 선물을 수령해요</p>
+            <h2 class="section-title">레벨 보상 마일스톤</h2>
+            <p class="section-sub">목표 레벨 도달 시 현실 보상 수령</p>
           </div>
           <button type="button" class="btn-primary" id="btn-add-ms">+ 보상 추가</button>
         </div>
-        <div class="reward-grid">${cards || `<div class="panel empty-state">첫 목표 보상을 등록해보세요!</div>`}</div>
+        <div class="reward-grid">${cards || `<div class="panel empty-state">등록된 보상이 없습니다.</div>`}</div>
       `;
     } else if (activeRewardSubtab === 'shop') {
       const shopCards = state.shopItems
@@ -1151,14 +1124,14 @@
               <div class="reward-top">
                 <div>
                   <div class="reward-title">${escapeHtml(s.title)}</div>
-                  <div class="reward-cond">${s.price.toLocaleString('ko-KR')} 코인</div>
+                  <div class="reward-cond">${s.price.toLocaleString('ko-KR')} COINS</div>
                 </div>
-                <span class="reward-icon">${escapeHtml(s.icon)}</span>
+                <span class="reward-code">CPN</span>
               </div>
               <div class="reward-footer">
                 <button type="button" class="undo-btn" data-del-shop="${s.id}">삭제</button>
-                <button type="button" class="btn-primary ${canBuy ? 'gold' : ''}" style="padding:8px 14px;font-size:13.5px;${canBuy ? '' : 'opacity:0.55;box-shadow:none;background:#DDD;color:#666'}" data-buy-shop="${s.id}">
-                  ${canBuy ? '쿠폰 구매' : '코인 부족'}
+                <button type="button" class="btn-primary" style="padding:7px 12px;font-size:12.5px;${canBuy ? '' : 'opacity:0.4;pointer-events:none'}" data-buy-shop="${s.id}">
+                  ${canBuy ? '쿠폰 발급' : '코인 부족'}
                 </button>
               </div>
             </div>
@@ -1168,21 +1141,21 @@
 
       const couponsHtml =
         state.coupons.length === 0
-          ? `<div class="empty-state">구매한 쿠폰이 아직 없어요. 코인을 모아 보상을 사보세요!</div>`
+          ? `<div class="empty-state">발급된 쿠폰이 없습니다.</div>`
           : `<div class="log-list">
               ${state.coupons
                 .map(
                   (c) => `
-                <div class="log-item" style="${c.used ? 'opacity:0.6' : ''}">
+                <div class="log-item" style="${c.used ? 'opacity:0.55' : ''}">
                   <div class="log-item-left">
-                    <span class="log-emoji">${escapeHtml(c.icon)}</span>
+                    <span class="log-code-dot" style="background:${c.used ? 'var(--ink-3)' : 'var(--amber)'}"></span>
                     <div class="log-text">
                       <div class="log-title" style="${c.used ? 'text-decoration:line-through' : ''}">${escapeHtml(c.title)}</div>
-                      <div class="log-time">${c.price.toLocaleString('ko-KR')} 코인 · ${c.used ? '사용 완료' : '사용 대기'}</div>
+                      <div class="log-time">${c.price.toLocaleString('ko-KR')} C · ${c.used ? 'USED' : 'AVAILABLE'}</div>
                     </div>
                   </div>
-                  <button type="button" class="btn-secondary" style="padding:6px 10px;font-size:12.5px" data-toggle-coupon="${c.id}">
-                    ${c.used ? '되돌리기' : '사용 완료'}
+                  <button type="button" class="btn-secondary" style="padding:5px 9px;font-size:11.5px" data-toggle-coupon="${c.id}">
+                    ${c.used ? '복구' : '사용 완료'}
                   </button>
                 </div>
               `
@@ -1193,34 +1166,34 @@
       body = `
         <div class="section-header">
           <div>
-            <h2 class="section-title">코인 상점 (자기 선물 쿠폰)</h2>
-            <p class="section-sub">활동으로 모은 코인 ${state.coins.toLocaleString('ko-KR')}개를 바로 써보세요</p>
+            <h2 class="section-title">코인 상점</h2>
+            <p class="section-sub">보유 코인 <span class="mono" style="color:var(--amber)">${state.coins.toLocaleString('ko-KR')}</span></p>
           </div>
           <button type="button" class="btn-primary" id="btn-add-shop">+ 상품 추가</button>
         </div>
         <div class="reward-grid">${shopCards}</div>
         <section class="panel stack-top">
-          <h3 class="section-title" style="font-size:18px;margin-bottom:10px">내 쿠폰함 (${state.coupons.filter((c) => !c.used).length}장)</h3>
+          <h3 class="section-title" style="font-size:15px;margin-bottom:10px">보유 쿠폰 <span class="mono" style="color:var(--ink-3)">(${state.coupons.filter((c) => !c.used).length})</span></h3>
           ${couponsHtml}
         </section>
       `;
     } else {
-      const cosmeticCards = COSMETICS.map((item) => {
-        const owned = state.ownedCosmetics.includes(item.id);
-        const equipped = state.equipped[item.slot] === item.id;
+      const skinCards = EMBLEM_SKINS.map((s) => {
+        const owned = state.ownedSkins.includes(s.id);
+        const equipped = state.equippedSkin === s.id;
         return `
           <div class="reward-card ${equipped ? 'unlocked' : ''}">
             <div class="reward-top">
               <div>
-                <div class="reward-title">${escapeHtml(item.name)}</div>
-                <div class="reward-cond">${escapeHtml(item.desc)}</div>
+                <div class="reward-title">${escapeHtml(s.name)}</div>
+                <div class="reward-cond">${escapeHtml(s.desc)}</div>
               </div>
-              <span class="reward-icon">${item.icon}</span>
+              <span class="reward-code" style="border-color:${s.primary};color:${s.primary}">${s.code}</span>
             </div>
             <div class="reward-footer">
-              <span style="font-size:12.5px;font-weight:800;color:var(--ink-3)">${owned ? (equipped ? '착용 중' : '보유 중') : `${item.price} 코인`}</span>
-              <button type="button" class="${equipped ? 'btn-secondary' : owned ? 'btn-primary sage' : 'btn-primary gold'}" style="padding:8px 14px;font-size:13px" data-cosmetic="${item.id}">
-                ${equipped ? '벗기' : owned ? '착용하기' : '구매하기'}
+              <span class="mono" style="font-size:11.5px;color:var(--ink-3)">${owned ? (equipped ? 'EQUIPPED' : 'OWNED') : `${s.price} C`}</span>
+              <button type="button" class="${equipped ? 'btn-secondary' : owned ? 'btn-primary emerald' : 'btn-primary'}" style="padding:7px 12px;font-size:12px" data-skin="${s.id}">
+                ${equipped ? '착용 중' : owned ? '장착' : '구매'}
               </button>
             </div>
           </div>
@@ -1231,8 +1204,8 @@
         const unlocked = overallLv >= t.minLevel;
         const active = state.profile.titleId === t.id;
         return `
-          <button type="button" class="chip ${active ? 'active' : ''}" ${unlocked ? `data-title="${t.id}"` : 'disabled'} style="${unlocked ? '' : 'opacity:0.48;cursor:not-allowed'}">
-            ${escapeHtml(t.name)} ${unlocked ? '' : `(Lv.${t.minLevel})`}
+          <button type="button" class="chip mono ${active ? 'active' : ''}" ${unlocked ? `data-title="${t.id}"` : 'disabled'} style="${unlocked ? '' : 'opacity:0.4;cursor:not-allowed'}">
+            ${escapeHtml(t.name)} ${unlocked ? '' : `(LV.${t.minLevel})`}
           </button>
         `;
       }).join('');
@@ -1240,13 +1213,13 @@
       body = `
         <div class="section-header">
           <div>
-            <h2 class="section-title">별싹이 꾸미기</h2>
-            <p class="section-sub">코인으로 소품을 모으고 나만의 별싹이를 꾸며보세요</p>
+            <h2 class="section-title">엠블럼 프레임 · 칭호</h2>
+            <p class="section-sub">코인으로 랭크 엠블럼 컬러를 해제하고 장착합니다</p>
           </div>
         </div>
-        <div class="reward-grid">${cosmeticCards}</div>
+        <div class="reward-grid">${skinCards}</div>
         <section class="panel stack-top">
-          <h3 class="section-title" style="font-size:18px;margin-bottom:10px">칭호 선택</h3>
+          <h3 class="section-title" style="font-size:15px;margin-bottom:10px">칭호 선택</h3>
           <div class="chip-row" style="flex-wrap:wrap;overflow:visible">${titleChips}</div>
         </section>
       `;
@@ -1256,47 +1229,46 @@
   }
 
   /* ========================================
-     Render: Tab 4 — 기록 & 설정
+     Tab 4: 로그 & 설정
      ======================================== */
   function renderHistoryTab() {
     const days = [];
-    const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
+    const dayNames = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
     const tk = todayKey();
     for (let i = 6; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
       const dk = todayKey(d);
       const xp = state.logs.filter((l) => l.dateKey === dk).reduce((s, l) => s + l.earnedXp, 0);
-      days.push({ dk, label: i === 0 ? '오늘' : dayNames[d.getDay()], xp, isToday: dk === tk });
+      days.push({ dk, label: i === 0 ? 'NOW' : dayNames[d.getDay()], xp, isToday: dk === tk });
     }
     const maxXp = Math.max(50, ...days.map((d) => d.xp));
     const totalXp = getTotalEarnedXP(state);
     const weekXp = days.reduce((s, d) => s + d.xp, 0);
     const claimedCount = state.milestones.filter((m) => m.claimed).length;
-
     const recentLogs = state.logs.slice(0, 20);
 
     return `
       <div class="section-header">
         <div>
-          <h2 class="section-title">성장 기록 & 설정</h2>
-          <p class="section-sub">최근 7일 흐름과 백업·복원을 관리해요</p>
+          <h2 class="section-title">로그 & 설정</h2>
+          <p class="section-sub">주간 획득 추이 및 데이터 백업</p>
         </div>
       </div>
 
       <section class="panel">
         <div class="status-strip" style="margin-top:0">
           <div class="status-box">
-            <span class="label">총 누적 XP</span>
+            <span class="label">TOTAL XP</span>
             <span class="value">${totalXp.toLocaleString('ko-KR')}</span>
           </div>
           <div class="status-box">
-            <span class="label">최근 7일 XP</span>
+            <span class="label">7D XP</span>
             <span class="value">${weekXp.toLocaleString('ko-KR')}</span>
           </div>
           <div class="status-box">
-            <span class="label">수령 보상</span>
-            <span class="value">${claimedCount}개</span>
+            <span class="label">CLAIMED</span>
+            <span class="value">${claimedCount}</span>
           </div>
         </div>
         <div class="week-chart" aria-label="최근 7일 경험치 그래프">
@@ -1307,7 +1279,7 @@
                 <div class="week-col">
                   <span class="week-val">${d.xp > 0 ? d.xp : ''}</span>
                   <div class="week-bar-track">
-                    <div class="week-bar-fill ${d.isToday ? 'today' : ''}" style="height:${d.xp > 0 ? Math.max(8, h) : 0}%"></div>
+                    <div class="week-bar-fill ${d.isToday ? 'today' : ''}" style="height:${d.xp > 0 ? Math.max(6, h) : 0}%"></div>
                   </div>
                   <span class="week-day ${d.isToday ? 'today' : ''}">${d.label}</span>
                 </div>
@@ -1318,54 +1290,56 @@
       </section>
 
       <section class="panel">
-        <h3 class="section-title" style="font-size:18px;margin-bottom:10px">최근 활동 내역</h3>
+        <h3 class="section-title" style="font-size:15px;margin-bottom:10px">최근 활동 로그</h3>
         ${
           recentLogs.length === 0
-            ? `<div class="empty-state">아직 기록된 활동이 없어요.</div>`
+            ? `<div class="empty-state">기록이 없습니다.</div>`
             : `<div class="log-list">
                 ${recentLogs
-                  .map(
-                    (l) => `
-                  <div class="log-item">
-                    <div class="log-item-left">
-                      <span class="log-emoji">${escapeHtml(l.icon)}</span>
-                      <div class="log-text">
-                        <div class="log-title">${escapeHtml(l.title)}</div>
-                        <div class="log-time">${formatDateShort(l.dateKey)} ${formatTime(l.createdAt)}</div>
+                  .map((l) => {
+                    const cat = state.categories.find((c) => c.id === l.categoryId);
+                    const col = getColor(cat ? cat.color : 'cyan').main;
+                    return `
+                      <div class="log-item">
+                        <div class="log-item-left">
+                          <span class="log-code-dot" style="background:${col}"></span>
+                          <div class="log-text">
+                            <div class="log-title">${escapeHtml(l.title)}</div>
+                            <div class="log-time">${formatDateShort(l.dateKey)} ${formatTime(l.createdAt)}</div>
+                          </div>
+                        </div>
+                        <div class="log-item-right">
+                          <span class="log-gain">+${l.earnedXp}</span>
+                          <button type="button" class="undo-btn" data-undo-log="${l.id}">취소</button>
+                        </div>
                       </div>
-                    </div>
-                    <div class="log-item-right">
-                      <span class="log-gain">+${l.earnedXp} XP</span>
-                      <button type="button" class="undo-btn" data-undo-log="${l.id}">취소</button>
-                    </div>
-                  </div>
-                `
-                  )
+                    `;
+                  })
                   .join('')}
               </div>`
         }
       </section>
 
       <section class="panel">
-        <h3 class="section-title" style="font-size:18px;margin-bottom:10px">설정 & 백업</h3>
+        <h3 class="section-title" style="font-size:15px;margin-bottom:10px">시스템 설정</h3>
         <div class="settings-row">
           <div>
-            <div class="settings-label">캐릭터 이름</div>
-            <div class="settings-desc">현재: ${escapeHtml(state.profile.name)}</div>
+            <div class="settings-label">플레이어 이름</div>
+            <div class="settings-desc">${escapeHtml(state.profile.name)}</div>
           </div>
-          <button type="button" class="btn-secondary" id="btn-rename">이름 변경</button>
+          <button type="button" class="btn-secondary" id="btn-rename">변경</button>
         </div>
         <div class="settings-row">
           <div>
-            <div class="settings-label">효과음</div>
-            <div class="settings-desc">기록 · 보상 · 레벨업 사운드</div>
+            <div class="settings-label">UI 사운드</div>
+            <div class="settings-desc">저음 클릭 · 랭크업 코드</div>
           </div>
-          <button type="button" class="btn-secondary" id="btn-sound-row">${state.profile.soundOn ? '켜짐' : '꺼짐'}</button>
+          <button type="button" class="btn-secondary" id="btn-sound-row">${state.profile.soundOn ? 'ON' : 'OFF'}</button>
         </div>
         <div class="settings-row">
           <div>
-            <div class="settings-label">데이터 백업 (JSON)</div>
-            <div class="settings-desc">폰 ↔ PC 이동이나 안전 보관용</div>
+            <div class="settings-label">JSON 백업</div>
+            <div class="settings-desc">기기 간 이동 및 보관</div>
           </div>
           <div style="display:flex;gap:6px">
             <button type="button" class="btn-secondary" id="btn-export">내보내기</button>
@@ -1375,8 +1349,8 @@
         </div>
         <div class="settings-row">
           <div>
-            <div class="settings-label">데이터 초기화</div>
-            <div class="settings-desc">모든 기록과 코인을 처음 상태로 되돌립니다</div>
+            <div class="settings-label">초기화</div>
+            <div class="settings-desc">모든 로그와 코인을 리셋합니다</div>
           </div>
           <button type="button" class="btn-danger" id="btn-reset">초기화</button>
         </div>
@@ -1385,21 +1359,18 @@
   }
 
   /* ========================================
-     Master Render & Event Binding
+     Render & Event Wiring
      ======================================== */
   function renderAll() {
     renderHero();
-
     document.querySelectorAll('[data-tab]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.tab === activeTab);
     });
-
     const content = el('tab-content');
     if (activeTab === 'today') content.innerHTML = renderTodayTab();
     else if (activeTab === 'growth') content.innerHTML = renderGrowthTab();
     else if (activeTab === 'rewards') content.innerHTML = renderRewardsTab();
     else content.innerHTML = renderHistoryTab();
-
     bindTabEvents();
   }
 
@@ -1410,43 +1381,36 @@
 
   function bindTabEvents() {
     const content = el('tab-content');
-
     content.querySelectorAll('[data-filter]').forEach((btn) => {
       btn.onclick = () => {
         activeCategoryFilter = btn.dataset.filter;
         renderAll();
       };
     });
-
     content.querySelectorAll('[data-log-activity]').forEach((btn) => {
       btn.onclick = () => logActivity(btn.dataset.logActivity, btn);
     });
-
     content.querySelectorAll('[data-undo-log]').forEach((btn) => {
       btn.onclick = () => undoLog(btn.dataset.undoLog);
     });
-
     const addInline = el('btn-add-activity-inline');
     if (addInline) addInline.onclick = () => openActivityModal();
-
     const addActGrowth = el('btn-add-act-growth');
     if (addActGrowth) addActGrowth.onclick = () => openActivityModal();
-
     const addCat = el('btn-add-cat');
     if (addCat) addCat.onclick = () => openCategoryModal();
 
     content.querySelectorAll('[data-edit-cat]').forEach((btn) => {
       btn.onclick = () => openCategoryModal(btn.dataset.editCat);
     });
-
     content.querySelectorAll('[data-del-cat]').forEach((btn) => {
       btn.onclick = () => {
         const id = btn.dataset.delCat;
         if (state.categories.length <= 1) {
-          showToast('최소 1개의 성장 영역은 있어야 해요.');
+          showToast('최소 1개 영역은 유지해야 합니다.');
           return;
         }
-        if (!confirm('이 영역을 삭제할까요? 연결된 활동은 첫 번째 영역으로 이동됩니다.')) return;
+        if (!confirm('영역을 삭제할까요? 연결된 활동은 첫 번째 영역으로 이동됩니다.')) return;
         state.categories = state.categories.filter((c) => c.id !== id);
         const fallbackId = state.categories[0].id;
         state.activities.forEach((a) => {
@@ -1458,11 +1422,9 @@
         renderAll();
       };
     });
-
     content.querySelectorAll('[data-edit-act]').forEach((btn) => {
       btn.onclick = () => openActivityModal(btn.dataset.editAct);
     });
-
     content.querySelectorAll('[data-del-act]').forEach((btn) => {
       btn.onclick = () => {
         state.activities = state.activities.filter((a) => a.id !== btn.dataset.delAct);
@@ -1470,21 +1432,17 @@
         renderAll();
       };
     });
-
     content.querySelectorAll('[data-rsub]').forEach((btn) => {
       btn.onclick = () => {
         activeRewardSubtab = btn.dataset.rsub;
         renderAll();
       };
     });
-
     const addMs = el('btn-add-ms');
     if (addMs) addMs.onclick = () => openMilestoneModal();
-
     content.querySelectorAll('[data-claim-ms]').forEach((btn) => {
       btn.onclick = () => claimMilestone(btn.dataset.claimMs);
     });
-
     content.querySelectorAll('[data-del-ms]').forEach((btn) => {
       btn.onclick = () => {
         state.milestones = state.milestones.filter((m) => m.id !== btn.dataset.delMs);
@@ -1492,14 +1450,11 @@
         renderAll();
       };
     });
-
     const addShop = el('btn-add-shop');
     if (addShop) addShop.onclick = () => openShopModal();
-
     content.querySelectorAll('[data-buy-shop]').forEach((btn) => {
       btn.onclick = () => buyShopItem(btn.dataset.buyShop);
     });
-
     content.querySelectorAll('[data-del-shop]').forEach((btn) => {
       btn.onclick = () => {
         state.shopItems = state.shopItems.filter((s) => s.id !== btn.dataset.delShop);
@@ -1507,23 +1462,19 @@
         renderAll();
       };
     });
-
     content.querySelectorAll('[data-toggle-coupon]').forEach((btn) => {
       btn.onclick = () => toggleCouponUsed(btn.dataset.toggleCoupon);
     });
-
-    content.querySelectorAll('[data-cosmetic]').forEach((btn) => {
-      btn.onclick = () => buyOrEquipCosmetic(btn.dataset.cosmetic);
+    content.querySelectorAll('[data-skin]').forEach((btn) => {
+      btn.onclick = () => buyOrEquipSkin(btn.dataset.skin);
     });
-
     content.querySelectorAll('[data-title]').forEach((btn) => {
       btn.onclick = () => selectTitle(btn.dataset.title);
     });
-
     const renameBtn = el('btn-rename');
     if (renameBtn) {
       renameBtn.onclick = () => {
-        const next = prompt('새 캐릭터 이름을 입력하세요:', state.profile.name);
+        const next = prompt('플레이어 이름:', state.profile.name);
         if (next && next.trim()) {
           state.profile.name = next.trim().slice(0, 14);
           StorageAdapter.save(state);
@@ -1531,11 +1482,8 @@
         }
       };
     }
-
     const soundRow = el('btn-sound-row');
-    if (soundRow) {
-      soundRow.onclick = () => toggleSound();
-    }
+    if (soundRow) soundRow.onclick = () => toggleSound();
 
     const exportBtn = el('btn-export');
     if (exportBtn) {
@@ -1544,13 +1492,12 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `my-growth-rpg-backup-${todayKey()}.json`;
+        a.download = `levelup-backup-${todayKey()}.json`;
         a.click();
         URL.revokeObjectURL(url);
-        showToast('백업 파일을 저장했어요!', 'bonus');
+        showToast('백업 파일 저장 완료', 'bonus');
       };
     }
-
     const importBtn = el('btn-import');
     const importFile = el('import-file');
     if (importBtn && importFile) {
@@ -1561,25 +1508,23 @@
         const reader = new FileReader();
         reader.onload = () => {
           try {
-            const parsed = JSON.parse(reader.result);
-            state = StorageAdapter.migrate(parsed);
+            state = StorageAdapter.migrate(JSON.parse(reader.result));
             StorageAdapter.save(state);
-            showToast('백업 데이터를 복원했어요!', 'bonus');
+            showToast('백업 데이터 복원 완료', 'bonus');
             renderAll();
           } catch {
-            showToast('올바른 백업 JSON 파일이 아니에요.');
+            showToast('올바른 JSON 파일이 아닙니다.');
           }
         };
         reader.readAsText(file);
       };
     }
-
     const resetBtn = el('btn-reset');
     if (resetBtn) {
       resetBtn.onclick = () => {
-        if (!confirm('정말 모든 기록과 코인을 초기화할까요? 되돌릴 수 없어요.')) return;
+        if (!confirm('모든 로그와 코인을 초기화할까요?')) return;
         state = StorageAdapter.reset();
-        showToast('데이터를 처음 상태로 초기화했어요.');
+        showToast('초기화 완료');
         renderAll();
       };
     }
@@ -1593,21 +1538,22 @@
   }
 
   function showModal(html) {
-    const root = el('modal-root');
-    root.innerHTML = `<div class="modal-backdrop" id="modal-backdrop"><div class="modal-card" role="dialog" aria-modal="true">${html}</div></div>`;
+    el('modal-root').innerHTML = `<div class="modal-backdrop" id="modal-backdrop"><div class="modal-card corner-frame" role="dialog" aria-modal="true">${html}</div></div>`;
     el('modal-backdrop').onclick = (e) => {
       if (e.target.id === 'modal-backdrop') closeModal();
     };
   }
 
   function openLevelUpModal({ title, subtitle, bonusCoins, newLevel }) {
+    const rank = getRank(newLevel);
     showModal(`
       <div class="modal-celebration">
-        <div style="width:136px;height:142px;margin:0 auto 4px">${renderAvatarSVG(state.equipped, newLevel)}</div>
+        <div style="width:104px;height:104px;margin:0 auto 8px">${renderEmblemSVG(newLevel, state.equippedSkin)}</div>
+        <div class="rank-code" style="display:inline-block;margin-bottom:8px">RANK ${rank.code} · ${rank.label}</div>
         <h2 class="modal-title" style="margin-bottom:6px">${escapeHtml(title)}</h2>
-        <p class="section-sub" style="font-size:14px">${escapeHtml(subtitle)}</p>
-        <div class="celebration-reward">보너스 상자 +${bonusCoins} 코인</div>
-        <button type="button" class="btn-primary" style="width:100%;padding:12px" id="btn-close-celeb">계속 성장하기!</button>
+        <p class="section-sub">${escapeHtml(subtitle)}</p>
+        <div class="celebration-reward">BONUS +${bonusCoins} COINS</div>
+        <button type="button" class="btn-primary" style="width:100%;padding:11px" id="btn-close-celeb">확인</button>
       </div>
     `);
     el('btn-close-celeb').onclick = closeModal;
@@ -1616,11 +1562,11 @@
   function openSimpleCelebration(heading, itemText, sub) {
     showModal(`
       <div class="modal-celebration">
-        <div style="font-size:52px;margin-bottom:6px">🎉</div>
+        <div class="rank-code" style="display:inline-block;margin-bottom:10px">REWARD</div>
         <h2 class="modal-title" style="margin-bottom:6px">${escapeHtml(heading)}</h2>
         <div class="celebration-reward">${escapeHtml(itemText)}</div>
         <p class="section-sub" style="margin-bottom:16px">${escapeHtml(sub)}</p>
-        <button type="button" class="btn-primary sage" style="width:100%;padding:12px" id="btn-close-simple">확인</button>
+        <button type="button" class="btn-primary emerald" style="width:100%;padding:11px" id="btn-close-simple">확인</button>
       </div>
     `);
     el('btn-close-simple').onclick = closeModal;
@@ -1629,49 +1575,40 @@
   function openActivityModal(editId = null) {
     const existing = editId ? state.activities.find((a) => a.id === editId) : null;
     let selectedTier = existing ? existing.tier || 'medium' : 'medium';
-    let selectedIcon = existing ? existing.icon : '📖';
     const baseXpVal = existing ? existing.baseXp : 25;
 
     showModal(`
-      <h2 class="modal-title">${existing ? '활동 수정' : '새 활동 추가'}</h2>
+      <h2 class="modal-title">${existing ? '활동 수정' : '활동 추가'}</h2>
       <form id="act-form">
         <div class="form-group">
           <label class="form-label" for="act-title">활동 이름</label>
           <input id="act-title" class="form-input" required maxlength="30" placeholder="예: 독서 30분" value="${escapeHtml(existing ? existing.title : '')}" />
         </div>
         <div class="form-group">
-          <label class="form-label" for="act-cat">성장 영역</label>
+          <label class="form-label" for="act-cat">영역</label>
           <select id="act-cat" class="form-select">
             ${state.categories
               .map(
-                (c) => `<option value="${c.id}" ${existing && existing.categoryId === c.id ? 'selected' : ''}>${escapeHtml(c.icon)} ${escapeHtml(c.name)}</option>`
+                (c) => `<option value="${c.id}" ${existing && existing.categoryId === c.id ? 'selected' : ''}>${escapeHtml(c.code)} · ${escapeHtml(c.name)}</option>`
               )
               .join('')}
           </select>
         </div>
         <div class="form-group">
-          <span class="form-label">난이도 등급 (누르면 기본 XP 자동 입력)</span>
+          <span class="form-label">난이도 등급</span>
           <div class="tier-picker" id="tier-picker">
             ${DIFFICULTY_TIERS.map(
-              (t) => `<button type="button" class="tier-option ${selectedTier === t.id ? 'active' : ''}" data-tier="${t.id}" data-xp="${t.xp}">${t.label} · ${t.xp} XP</button>`
+              (t) => `<button type="button" class="tier-option ${selectedTier === t.id ? 'active' : ''}" data-tier="${t.id}" data-xp="${t.xp}">${t.code} · ${t.label} (${t.xp})</button>`
             ).join('')}
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label" for="act-xp">기본 경험치 (직접 수정 가능)</label>
-          <input id="act-xp" class="form-input" type="number" min="1" max="500" required value="${baseXpVal}" />
-        </div>
-        <div class="form-group">
-          <span class="form-label">아이콘</span>
-          <div class="chip-row" style="flex-wrap:wrap;overflow:visible">
-            ${EMOJI_PRESETS.map(
-              (em) => `<button type="button" class="chip ${selectedIcon === em ? 'active' : ''}" data-pick-icon="${em}" style="padding:6px 10px;font-size:17px">${em}</button>`
-            ).join('')}
-          </div>
+          <label class="form-label" for="act-xp">기본 XP (직접 수정 가능)</label>
+          <input id="act-xp" class="form-input mono" type="number" min="1" max="500" required value="${baseXpVal}" />
         </div>
         <div class="modal-actions">
           <button type="button" class="btn-secondary" id="btn-cancel-modal">취소</button>
-          <button type="submit" class="btn-primary">${existing ? '저장' : '추가하기'}</button>
+          <button type="submit" class="btn-primary">${existing ? '저장' : '추가'}</button>
         </div>
       </form>
     `);
@@ -1685,13 +1622,6 @@
         btn.classList.add('active');
       };
     });
-    document.querySelectorAll('[data-pick-icon]').forEach((btn) => {
-      btn.onclick = () => {
-        selectedIcon = btn.dataset.pickIcon;
-        document.querySelectorAll('[data-pick-icon]').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-      };
-    });
 
     el('act-form').onsubmit = (e) => {
       e.preventDefault();
@@ -1699,49 +1629,41 @@
       const categoryId = el('act-cat').value;
       const baseXp = Math.max(1, Math.min(500, parseInt(el('act-xp').value, 10) || 10));
       if (!title) return;
-      if (existing) {
-        Object.assign(existing, { title, categoryId, baseXp, tier: selectedTier, icon: selectedIcon });
-      } else {
-        state.activities.push({ id: uid('act'), title, categoryId, baseXp, tier: selectedTier, icon: selectedIcon });
-      }
+      if (existing) Object.assign(existing, { title, categoryId, baseXp, tier: selectedTier });
+      else state.activities.push({ id: uid('act'), title, categoryId, baseXp, tier: selectedTier });
       StorageAdapter.save(state);
       closeModal();
       renderAll();
-      showToast(existing ? '활동을 수정했어요.' : '새 활동을 추가했어요!', 'bonus');
+      showToast(existing ? '수정 완료' : '활동 추가 완료', 'bonus');
     };
   }
 
   function openCategoryModal(editId = null) {
     const existing = editId ? state.categories.find((c) => c.id === editId) : null;
-    let selectedColor = existing ? existing.color : 'sky';
-    let selectedIcon = existing ? existing.icon : '🎯';
+    let selectedColor = existing ? existing.color : 'cyan';
 
     showModal(`
-      <h2 class="modal-title">${existing ? '성장 영역 수정' : '새 성장 영역 추가'}</h2>
+      <h2 class="modal-title">${existing ? '영역 수정' : '영역 추가'}</h2>
       <form id="cat-form">
         <div class="form-group">
           <label class="form-label" for="cat-name">영역 이름</label>
           <input id="cat-name" class="form-input" required maxlength="12" placeholder="예: 영어, 재테크, 음악" value="${escapeHtml(existing ? existing.name : '')}" />
         </div>
         <div class="form-group">
-          <span class="form-label">색상</span>
-          <div class="color-picker-row">
-            ${COLOR_PALETTE.map(
-              (c) => `<button type="button" class="color-swatch ${selectedColor === c.id ? 'active' : ''}" data-swatch="${c.id}" style="background:${c.main}" aria-label="${c.label}"></button>`
-            ).join('')}
-          </div>
+          <label class="form-label" for="cat-code">약어 코드 (영문 2~4자)</label>
+          <input id="cat-code" class="form-input mono" required maxlength="4" placeholder="예: ENG, FIN" value="${escapeHtml(existing ? existing.code : 'NEW')}" />
         </div>
         <div class="form-group">
-          <span class="form-label">아이콘</span>
-          <div class="chip-row" style="flex-wrap:wrap;overflow:visible">
-            ${EMOJI_PRESETS.map(
-              (em) => `<button type="button" class="chip ${selectedIcon === em ? 'active' : ''}" data-pick-icon="${em}" style="padding:6px 10px;font-size:17px">${em}</button>`
+          <span class="form-label">색상</span>
+          <div class="color-picker-row">
+            ${UI_SWATCHES.map(
+              (c) => `<button type="button" class="color-swatch ${selectedColor === c.id ? 'active' : ''}" data-swatch="${c.id}" style="background:${c.main}" aria-label="${c.label}"></button>`
             ).join('')}
           </div>
         </div>
         <div class="modal-actions">
           <button type="button" class="btn-secondary" id="btn-cancel-modal">취소</button>
-          <button type="submit" class="btn-primary">${existing ? '저장' : '추가하기'}</button>
+          <button type="submit" class="btn-primary">${existing ? '저장' : '추가'}</button>
         </div>
       </form>
     `);
@@ -1754,27 +1676,18 @@
         btn.classList.add('active');
       };
     });
-    document.querySelectorAll('[data-pick-icon]').forEach((btn) => {
-      btn.onclick = () => {
-        selectedIcon = btn.dataset.pickIcon;
-        document.querySelectorAll('[data-pick-icon]').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-      };
-    });
 
     el('cat-form').onsubmit = (e) => {
       e.preventDefault();
       const name = el('cat-name').value.trim();
+      const code = (el('cat-code').value.trim() || 'STAT').toUpperCase().slice(0, 4);
       if (!name) return;
-      if (existing) {
-        Object.assign(existing, { name, color: selectedColor, icon: selectedIcon });
-      } else {
-        state.categories.push({ id: uid('cat'), name, color: selectedColor, icon: selectedIcon });
-      }
+      if (existing) Object.assign(existing, { name, code, color: selectedColor });
+      else state.categories.push({ id: uid('cat'), name, code, color: selectedColor });
       StorageAdapter.save(state);
       closeModal();
       renderAll();
-      showToast(existing ? '영역을 수정했어요.' : '새 성장 영역을 추가했어요!', 'bonus');
+      showToast(existing ? '수정 완료' : '영역 추가 완료', 'bonus');
     };
   }
 
@@ -1789,21 +1702,17 @@
         <div class="form-group">
           <label class="form-label" for="ms-scope">기준 레벨</label>
           <select id="ms-scope" class="form-select">
-            <option value="overall">종합 캐릭터 레벨</option>
-            ${state.categories.map((c) => `<option value="${c.id}">${escapeHtml(c.icon)} ${escapeHtml(c.name)} 레벨</option>`).join('')}
+            <option value="overall">종합 레벨 (OVERALL)</option>
+            ${state.categories.map((c) => `<option value="${c.id}">${escapeHtml(c.code)} · ${escapeHtml(c.name)}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
           <label class="form-label" for="ms-lv">목표 레벨</label>
-          <input id="ms-lv" class="form-input" type="number" min="2" max="100" required value="10" />
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="ms-icon">이모지</label>
-          <input id="ms-icon" class="form-input" maxlength="4" value="🎁" />
+          <input id="ms-lv" class="form-input mono" type="number" min="2" max="100" required value="10" />
         </div>
         <div class="modal-actions">
           <button type="button" class="btn-secondary" id="btn-cancel-modal">취소</button>
-          <button type="submit" class="btn-primary">추가하기</button>
+          <button type="submit" class="btn-primary">추가</button>
         </div>
       </form>
     `);
@@ -1813,7 +1722,6 @@
       const title = el('ms-title').value.trim();
       const scopeVal = el('ms-scope').value;
       const targetLevel = Math.max(2, Math.min(100, parseInt(el('ms-lv').value, 10) || 10));
-      const icon = el('ms-icon').value.trim() || '🎁';
       if (!title) return;
       state.milestones.push({
         id: uid('ms'),
@@ -1821,35 +1729,30 @@
         categoryId: scopeVal === 'overall' ? null : scopeVal,
         targetLevel,
         title,
-        icon,
         claimed: false
       });
       StorageAdapter.save(state);
       closeModal();
       renderAll();
-      showToast('새 레벨 보상을 등록했어요!', 'bonus');
+      showToast('보상 등록 완료', 'bonus');
     };
   }
 
   function openShopModal() {
     showModal(`
-      <h2 class="modal-title">코인 상점 상품 추가</h2>
+      <h2 class="modal-title">상점 상품 추가</h2>
       <form id="shop-form">
         <div class="form-group">
           <label class="form-label" for="shop-title">보상 쿠폰 이름</label>
-          <input id="shop-title" class="form-input" required maxlength="30" placeholder="예: 카페 케이크 한 조각" />
+          <input id="shop-title" class="form-input" required maxlength="30" placeholder="예: 카페 디저트" />
         </div>
         <div class="form-group">
-          <label class="form-label" for="shop-price">가격 (코인)</label>
-          <input id="shop-price" class="form-input" type="number" min="10" max="50000" required value="300" />
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="shop-icon">이모지</label>
-          <input id="shop-icon" class="form-input" maxlength="4" value="🍰" />
+          <label class="form-label" for="shop-price">가격 (COINS)</label>
+          <input id="shop-price" class="form-input mono" type="number" min="10" max="50000" required value="300" />
         </div>
         <div class="modal-actions">
           <button type="button" class="btn-secondary" id="btn-cancel-modal">취소</button>
-          <button type="submit" class="btn-primary">추가하기</button>
+          <button type="submit" class="btn-primary">추가</button>
         </div>
       </form>
     `);
@@ -1858,13 +1761,12 @@
       e.preventDefault();
       const title = el('shop-title').value.trim();
       const price = Math.max(10, parseInt(el('shop-price').value, 10) || 100);
-      const icon = el('shop-icon').value.trim() || '🎁';
       if (!title) return;
-      state.shopItems.push({ id: uid('shop'), title, price, icon });
+      state.shopItems.push({ id: uid('shop'), title, price });
       StorageAdapter.save(state);
       closeModal();
       renderAll();
-      showToast('상점에 새 쿠폰을 추가했어요!', 'bonus');
+      showToast('상품 등록 완료', 'bonus');
     };
   }
 
@@ -1876,7 +1778,7 @@
   }
 
   /* ========================================
-     Global Shell Events & PWA Registration
+     Global Shell Events & SW Registration
      ======================================== */
   document.querySelectorAll('[data-tab]').forEach((btn) => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
@@ -1889,26 +1791,24 @@
     switchTab('rewards');
   });
 
-  el('character-stage').addEventListener('click', () => {
+  el('hud-stage').addEventListener('click', () => {
     SoundFX.boop();
-    quoteIndex = (quoteIndex + 1) % MASCOT_QUOTES.length;
-    bounceAvatar(MASCOT_QUOTES[quoteIndex]);
+    statusMsgIdx = (statusMsgIdx + 1) % STATUS_MESSAGES.length;
+    pulseEmblem(STATUS_MESSAGES[statusMsgIdx]);
   });
 
-  el('character-stage').addEventListener('keydown', (e) => {
+  el('hud-stage').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       SoundFX.boop();
-      quoteIndex = (quoteIndex + 1) % MASCOT_QUOTES.length;
-      bounceAvatar(MASCOT_QUOTES[quoteIndex]);
+      statusMsgIdx = (statusMsgIdx + 1) % STATUS_MESSAGES.length;
+      pulseEmblem(STATUS_MESSAGES[statusMsgIdx]);
     }
   });
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch((err) => {
-        console.warn('Service worker registration skipped:', err);
-      });
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
     });
   }
 
