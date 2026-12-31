@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>나의 성장 RPG · 별싹이</title>
-  <meta name="description" content="원탭 활동 기록으로 경험치와 코인을 쌓고, 내 캐릭터와 현실 보상을 키우는 아기자기한 성장 RPG PWA" />
-  <meta name="theme-color" content="#FFF8EE" />
+  <title>LEVELUP // 개인 성장 RPG</title>
+  <meta name="description" content="원탭 기록 · 육각 스탯 레이더 · 랭크 엠블럼 · 보상 시스템을 갖춘 택티컬 성장 RPG PWA" />
+  <meta name="theme-color" content="#0B0F17" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="성장 RPG" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LEVELUP" />
   <meta name="mobile-web-app-capable" content="yes" />
 
   <link rel="manifest" href="./manifest.json" />
@@ -17,7 +17,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="./styles.css" />
 </head>
@@ -26,48 +26,59 @@
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <div class="app-shell">
-    <!-- Left Column: Persistent Hero Character Stage -->
-    <aside class="hero-column" aria-label="캐릭터 상태">
+    <!-- Left Column: Tactical Status Window -->
+    <aside class="hero-column" aria-label="상태창">
       <div class="top-bar">
         <div class="brand-group">
-          <img src="./icons/icon-192.png" alt="별싹이 아이콘" class="brand-logo" />
-          <span class="brand-name">나의 성장 RPG</span>
+          <img src="./icons/icon-192.png" alt="LEVELUP 엠블럼" class="brand-logo" />
+          <div>
+            <span class="brand-name">LEVELUP</span>
+            <span class="brand-sub">성장 시스템</span>
+          </div>
         </div>
         <div class="top-actions">
-          <button id="btn-sound-toggle" class="icon-btn" type="button" title="효과음 켜기/끄기" aria-label="효과음 켜기/끄기"></button>
-          <button id="btn-quick-add" class="icon-btn" type="button" title="새 활동 추가" aria-label="새 활동 추가">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+          <button id="btn-sound-toggle" class="icon-btn" type="button" title="사운드 켜기/끄기" aria-label="사운드 켜기/끄기"></button>
+          <button id="btn-quick-add" class="icon-btn" type="button" title="활동 추가" aria-label="활동 추가">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
           </button>
         </div>
       </div>
 
-      <section class="hero-card" id="hero-card">
+      <section class="hero-card corner-frame" id="hero-card">
         <div class="floating-fx-layer" id="floating-fx-layer" aria-hidden="true"></div>
 
-        <div class="character-stage" id="character-stage" role="button" tabindex="0" aria-label="캐릭터 인사시키기">
-          <div class="stage-cloud c1" aria-hidden="true"></div>
-          <div class="stage-cloud c2" aria-hidden="true"></div>
-          <div class="stage-level-pill" id="hero-level-pill">Lv. 1</div>
-          <div class="stage-tier-pill" id="hero-tier-pill">1단계 새싹</div>
-          <div class="avatar-wrap idle" id="avatar-wrap"></div>
-          <div class="stage-bubble" id="hero-bubble">오늘도 한 걸음 성장해볼까요?</div>
-          <div class="stage-meadow" aria-hidden="true"></div>
+        <div class="hud-stage" id="hud-stage" role="button" tabindex="0" aria-label="랭크 상태 점검">
+          <div class="emblem-slot">
+            <div class="emblem-svg-box" id="emblem-box"></div>
+            <span class="rank-code" id="hero-rank-code">RANK E</span>
+          </div>
+          <div class="radar-slot">
+            <div class="radar-svg-box" id="radar-box"></div>
+          </div>
+        </div>
+
+        <div class="stage-status-line">
+          <span><span class="status-dot"></span><span id="hero-status-text">시스템 대기 중</span></span>
+          <span id="hero-tier-label">E · 입문자</span>
         </div>
 
         <div class="hero-meta">
           <div class="hero-name-group">
-            <h1 class="hero-name" id="hero-name">별싹이</h1>
-            <div class="hero-title" id="hero-title">새싹 도전자</div>
+            <h1 class="hero-name">
+              <span id="hero-name">플레이어</span>
+              <span class="hero-level-inline" id="hero-level-inline">LV.01</span>
+            </h1>
+            <div class="hero-title" id="hero-title">ROOKIE</div>
           </div>
           <button class="coin-pill" id="hero-coin-btn" type="button" title="코인 상점 열기">
-            <span class="coin-dot" aria-hidden="true">C</span>
+            <span class="coin-square" aria-hidden="true"></span>
             <span id="hero-coins">0</span>
           </button>
         </div>
 
         <div class="xp-block">
           <div class="xp-label-row">
-            <span id="hero-xp-label">다음 레벨까지</span>
+            <span>다음 레벨까지</span>
             <span class="xp-numbers" id="hero-xp-numbers">0 / 50 XP</span>
           </div>
           <div class="xp-track" role="progressbar" aria-valuemin="0" aria-valuemax="50" aria-valuenow="0" id="hero-xp-track">
@@ -77,51 +88,51 @@
 
         <div class="status-strip">
           <div class="status-box">
-            <span class="label">연속 달성</span>
-            <span class="value" id="stat-streak">0일</span>
-            <span class="sub" id="stat-streak-bonus">보너스 0%</span>
+            <span class="label">STREAK</span>
+            <span class="value" id="stat-streak">0D</span>
+            <span class="sub" id="stat-streak-bonus">3D +10%</span>
           </div>
           <div class="status-box" id="balance-box">
-            <span class="label">오늘 밸런스</span>
+            <span class="label">BALANCE</span>
             <div class="balance-dots" id="balance-dots" aria-label="오늘 달성 영역 수"></div>
-            <span class="sub" id="stat-balance-text">3영역 +20%</span>
+            <span class="sub" id="stat-balance-text">0/3 (+20%)</span>
           </div>
           <div class="status-box">
-            <span class="label">오늘 획득</span>
+            <span class="label">TODAY</span>
             <span class="value" id="stat-today-xp">0</span>
-            <span class="sub" id="stat-today-count">0회 기록</span>
+            <span class="sub" id="stat-today-count">0 LOGS</span>
           </div>
         </div>
       </section>
 
       <button class="next-milestone-bar" id="next-milestone-bar" type="button">
         <div class="next-milestone-info">
-          <div class="kicker" id="next-milestone-kicker">다음 보상 목표</div>
-          <div class="title" id="next-milestone-title">종합 Lv.2 · 달콤한 간식</div>
+          <div class="kicker" id="next-milestone-kicker">NEXT REWARD</div>
+          <div class="title" id="next-milestone-title">LV.2 · 달콤한 간식 사먹기</div>
         </div>
-        <span class="next-milestone-badge" id="next-milestone-badge">D-1 Lv</span>
+        <span class="next-milestone-badge" id="next-milestone-badge">-1 LV</span>
       </button>
     </aside>
 
-    <!-- Right Column: Interactive Workspace -->
+    <!-- Right Column: Tactical Workspace -->
     <main class="main-column">
       <nav class="desktop-nav" aria-label="주요 메뉴">
         <button type="button" data-tab="today" class="active">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
           오늘
         </button>
         <button type="button" data-tab="growth">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
-          성장
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+          스탯
         </button>
         <button type="button" data-tab="rewards">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v10H4V12"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M20 12v10H4V12"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/></svg>
           보상
           <span class="nav-dot" id="desktop-reward-dot" hidden></span>
         </button>
         <button type="button" data-tab="history">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-          기록
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          로그
         </button>
       </nav>
 
@@ -129,28 +140,27 @@
     </main>
   </div>
 
-  <!-- Mobile Sticky Bottom Tab Bar -->
+  <!-- Mobile Bottom Navigation -->
   <nav class="mobile-nav" aria-label="모바일 하단 메뉴">
     <button type="button" data-tab="today" class="active">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
       <span>오늘</span>
     </button>
     <button type="button" data-tab="growth">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
-      <span>성장</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+      <span>스탯</span>
     </button>
     <button type="button" data-tab="rewards">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v10H4V12"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M20 12v10H4V12"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/></svg>
       <span>보상</span>
       <span class="nav-dot" id="mobile-reward-dot" hidden></span>
     </button>
     <button type="button" data-tab="history">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-      <span>기록</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+      <span>로그</span>
     </button>
   </nav>
 
-  <!-- Modal Root -->
   <div id="modal-root"></div>
 
   <script src="./app.js" defer></script>
