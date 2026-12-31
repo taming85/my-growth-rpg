@@ -1,0 +1,26 @@
+{
+  "name": "LEVELUP // 개인 성장 RPG",
+  "short_name": "LEVELUP",
+  "description": "원탭 기록 · 스탯 레이더 · 랭크 엠블럼 · 보상 시스템 택티컬 성장 RPG PWA",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B0F17",
+  "theme_color": "#0B0F17",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
