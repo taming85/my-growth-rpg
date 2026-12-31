@@ -1,14 +1,22 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  CheckSquare,
-  BarChart3,
+  Home,
+  BarChart2,
   Gift,
   Clock,
-  Volume2,
+  Settings,
+  Bell,
+  Headphones,
   VolumeX,
+  Play,
+  ChevronRight,
+  ChevronDown,
+  Sparkles,
   Plus,
   Trash2,
-  Undo2
+  Undo2,
+  X,
+  Flame
 } from 'lucide-react';
 import { HeroStage3D } from './components/HeroStage3D';
 import { HexRadar } from './components/HexRadar';
@@ -37,33 +45,31 @@ import {
 } from './engine/rpg';
 import type { AppState, DifficultyTier } from './engine/types';
 
-type TabKey = 'quests' | 'stats' | 'rewards' | 'log';
-type RewardSub = 'milestones' | 'shop' | 'skins';
+type TabKey = 'home' | 'stats' | 'rewards' | 'log' | 'profile';
+type RewardSub = 'milestones' | 'shop' | 'themes';
 
 export default function App() {
   const [state, setState] = useState<AppState>(() => StorageAdapter.load());
-  const [tab, setTab] = useState<TabKey>('quests');
+  const [tab, setTab] = useState<TabKey>('home');
   const [rewardSub, setRewardSub] = useState<RewardSub>('milestones');
   const [filterStat, setFilterStat] = useState<string>('all');
   const [pulseKey, setPulseKey] = useState(0);
-  const [flashId, setFlashId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const [rankUpModal, setRankUpModal] = useState<{ title: string; sub: string; bonusCoins: number; lv: number } | null>(null);
+  const [logSheetOpen, setLogSheetOpen] = useState(false);
+  const [levelUpModal, setLevelUpModal] = useState<{ title: string; sub: string; bonusCoins: number } | null>(null);
   const [showAddQuest, setShowAddQuest] = useState(false);
   const [showAddMs, setShowAddMs] = useState(false);
   const [showAddShop, setShowAddShop] = useState(false);
   const [splineDraft, setSplineDraft] = useState(state.profile.splineUrl || '');
 
-  // Form drafts
+  // Form states
   const [qTitle, setQTitle] = useState('');
   const [qCat, setQCat] = useState(state.categories[0]?.id || 'stat_int');
   const [qTier, setQTier] = useState<DifficultyTier>('medium');
   const [qXp, setQXp] = useState(25);
-
   const [msTitle, setMsTitle] = useState('');
   const [msScope, setMsScope] = useState('overall');
   const [msLv, setMsLv] = useState(10);
-
   const [shopTitle, setShopTitle] = useState('');
   const [shopPrice, setShopPrice] = useState(300);
 
@@ -88,11 +94,7 @@ export default function App() {
   const todayCats = useMemo(() => getTodayCategorySet(state.logs), [state.logs]);
   const deficitReport = useMemo(() => getStatDeficitReport(state), [state]);
   const calcStreak = todayLogs.length > 0 ? streak : streak + 1;
-
-  const dailyPct = Math.min(100, Math.round((todayXp / Math.max(20, state.profile.dailyXpGoal)) * 100));
-  const ringR = 58;
-  const ringC = 2 * Math.PI * ringR;
-  const ringOffset = ringC - (dailyPct / 100) * ringC;
+  const remainingToNextLv = Math.max(0, overallProg.needXp - overallProg.currentXp);
 
   const claimableCount = useMemo(
     () =>
@@ -104,13 +106,49 @@ export default function App() {
     [state, overallProg.level]
   );
 
-  const doneCountByAct = useMemo(() => {
-    const m: Record<string, number> = {};
-    todayLogs.forEach((l) => {
-      m[l.activityId] = (m[l.activityId] || 0) + 1;
-    });
-    return m;
-  }, [todayLogs]);
+  // Next unclaimed milestone
+  const nextMilestone = useMemo(() => {
+    const list = state.milestones
+      .filter((m) => !m.claimed)
+      .map((m) => {
+        const curLv =
+          m.scope === 'overall'
+            ? overallProg.level
+            : getLevelProgress(getCategoryXP(state, m.categoryId || ''), categoryNeedXP).level;
+        return { ...m, curLv, diff: m.targetLevel - curLv };
+      })
+      .sort((a, b) => a.diff - b.diff);
+    return list[0] || null;
+  }, [state, overallProg.level]);
+
+  // Mission speech copy (smart & calm Korean)
+  const weakest = deficitReport.weakest;
+  const dailyGoal = Math.max(20, state.profile.dailyXpGoal || 120);
+  const dailyLeft = Math.max(0, dailyGoal - todayXp);
+  const dailyPct = Math.min(100, Math.round((todayXp / dailyGoal) * 100));
+  const balancePctDone = Math.min(100, Math.round((todayCats.size / 3) * 100));
+
+  const heroSpeech = useMemo(() => {
+    if (dailyLeft > 0) {
+      return {
+        kicker: '오늘의 미션',
+        headline: `오늘 목표까지\n${dailyLeft} XP 남았어요`,
+        desc: `달성하면 코인 보너스, ${streak >= 2 ? `연속 ${streak + 1}일 유지!` : '꾸준함 시작!'}`
+      };
+    }
+    if (weakest && weakest.isDeficit) {
+      return {
+        kicker: '밸런스 알림',
+        headline: `${weakest.cat.name} 영역이\n${weakest.gap}레벨 부족해요`,
+        desc: '아래 활동 기록에서 바로 채울 수 있어요'
+      };
+    }
+    return {
+      kicker: '미션 완료',
+      headline: '오늘 목표를\n멋지게 채웠어요',
+      desc: `누적 ${totalXp.toLocaleString('ko-KR')} XP · 멋진 페이스예요`
+    };
+  }, [dailyLeft, streak, weakest, totalXp]);
 
   const filteredActivities =
     filterStat === 'all' ? state.activities : state.activities.filter((a) => a.categoryId === filterStat);
@@ -160,23 +198,24 @@ export default function App() {
     }));
 
     setPulseKey((k) => k + 1);
-    setFlashId(act.id);
-    setTimeout(() => setFlashId(null), 420);
 
     if (nextOv > prevOv || nextCat > prevCat) {
       SoundFX.rankUp();
-      setRankUpModal({
-        title: nextOv > prevOv ? `LV.${nextOv} AWAKENED` : `${cat?.code || 'STAT'} LV.${nextCat}`,
-        sub: nextOv > prevOv && nextCat > prevCat ? `${cat?.name} 스탯 LV.${nextCat} 동시 상승` : '누적 경험치 목표 돌파',
-        bonusCoins,
-        lv: nextOv
+      setLogSheetOpen(false);
+      setLevelUpModal({
+        title: nextOv > prevOv ? `Lv.${nextOv} 달성` : `${cat?.name} Lv.${nextCat}`,
+        sub:
+          nextOv > prevOv && nextCat > prevCat
+            ? `${cat?.name} 레벨도 Lv.${nextCat}로 함께 올랐어요`
+            : '꾸준한 기록으로 한 단계 성장했어요',
+        bonusCoins
       });
     } else if (todayCats.size < 3 && afterCats.size >= 3) {
       SoundFX.balance();
-      notify(`BALANCE BONUS ACTIVE (+20%) // +${earnedXp} XP`);
+      notify(`오늘 3영역 밸런스 +20%! (+${earnedXp} XP)`);
     } else {
       SoundFX.quest();
-      notify(`+${earnedXp} XP // ${act.title}`);
+      notify(`${act.title} 완료 · +${earnedXp} XP`);
     }
   };
 
@@ -190,7 +229,7 @@ export default function App() {
         logs: prev.logs.filter((l) => l.id !== logId)
       };
     });
-    notify('기록 취소 완료');
+    notify('기록을 취소했어요');
   };
 
   const handleClaimMs = (id: string) => {
@@ -201,19 +240,19 @@ export default function App() {
     }));
     SoundFX.rankUp();
     setPulseKey((k) => k + 1);
-    notify('REWARD CLAIMED // +50 BONUS COINS');
+    notify('보상 수령 완료 · 축하 코인 +50');
   };
 
   const handleBuyShop = (id: string) => {
     const item = state.shopItems.find((s) => s.id === id);
-    if (!item || state.coins < item.price) return notify('코인이 부족합니다');
+    if (!item || state.coins < item.price) return notify('코인이 부족해요');
     setState((prev) => ({
       ...prev,
       coins: prev.coins - item.price,
       coupons: [{ id: uid('cpn'), title: item.title, price: item.price, boughtAt: new Date().toISOString(), used: false }, ...prev.coupons]
     }));
     SoundFX.buy();
-    notify(`쿠폰 발급 완료 // ${item.title}`);
+    notify(`'${item.title}' 쿠폰을 받았어요`);
   };
 
   const handleSkin = (skinId: string) => {
@@ -225,7 +264,7 @@ export default function App() {
       setPulseKey((k) => k + 1);
       return;
     }
-    if (state.coins < skin.price) return notify('코인이 부족합니다');
+    if (state.coins < skin.price) return notify('코인이 부족해요');
     setState((prev) => ({
       ...prev,
       coins: prev.coins - skin.price,
@@ -234,7 +273,7 @@ export default function App() {
     }));
     SoundFX.buy();
     setPulseKey((k) => k + 1);
-    notify(`${skin.name} 장착 완료`);
+    notify(`'${skin.name}' 테마 적용`);
   };
 
   const handleAddQuest = (e: React.FormEvent) => {
@@ -250,7 +289,7 @@ export default function App() {
     }));
     setQTitle('');
     setShowAddQuest(false);
-    notify('새 퀘스트 등록 완료');
+    notify('새 활동을 추가했어요');
   };
 
   const handleAddMs = (e: React.FormEvent) => {
@@ -272,7 +311,7 @@ export default function App() {
     }));
     setMsTitle('');
     setShowAddMs(false);
-    notify('마일스톤 등록 완료');
+    notify('보상을 등록했어요');
   };
 
   const handleAddShop = (e: React.FormEvent) => {
@@ -284,7 +323,7 @@ export default function App() {
     }));
     setShopTitle('');
     setShowAddShop(false);
-    notify('상점 상품 추가 완료');
+    notify('상점 상품을 추가했어요');
   };
 
   const handleExport = () => {
@@ -295,7 +334,7 @@ export default function App() {
     a.download = `levelup-backup-${todayKey()}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    notify('JSON 백업 저장 완료');
+    notify('백업 파일을 저장했어요');
   };
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -306,691 +345,881 @@ export default function App() {
       try {
         const parsed = JSON.parse(String(reader.result));
         setState(StorageAdapter.migrate(parsed));
-        notify('백업 복원 완료');
+        notify('백업을 복원했어요');
       } catch {
-        notify('올바른 JSON 파일이 아닙니다');
+        notify('올바른 JSON 파일이 아니에요');
       }
     };
     reader.readAsText(file);
   };
 
-  return (
-    <div className="hud-root">
-      {toast && <div className="hud-toast">{toast}</div>}
+  const openQuickLog = (statId = 'all') => {
+    setFilterStat(statId);
+    setLogSheetOpen(true);
+  };
 
-      {/* Top System Bar */}
-      <header className="sys-topbar">
-        <div className="sys-brand">
-          <img src="./icons/icon-192.png" alt="LEVELUP" className="sys-logo" />
-          <div className="sys-title-stack">
-            <span className="sys-kicker">SYSTEM // GROWTH RPG</span>
-            <span className="sys-name">LEVELUP</span>
+  const avatarInitial = (state.profile.name || 'P').trim().charAt(0).toUpperCase();
+
+  return (
+    <div className="app-shell">
+      {toast && <div className="toast-pill">{toast}</div>}
+
+      {/* Top Navigation Bar */}
+      <header className="topbar">
+        <div className="topbar-left">
+          <button type="button" className="brand-wordmark" onClick={() => setTab('home')}>
+            LEVELUP
+          </button>
+          <div className="page-dots" aria-hidden="true">
+            {(['home', 'stats', 'rewards'] as TabKey[]).map((k) => (
+              <span key={k} className={`page-dot ${tab === k ? 'active' : ''}`} />
+            ))}
           </div>
+          <nav className="desktop-tabs" aria-label="주요 메뉴">
+            {([
+              ['home', '홈'],
+              ['stats', '내 스탯'],
+              ['rewards', '보상'],
+              ['log', '기록'],
+              ['profile', '설정']
+            ] as [TabKey, string][]).map(([k, label]) => (
+              <button key={k} type="button" className={`d-tab ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)}>
+                {label}
+              </button>
+            ))}
+          </nav>
         </div>
 
-        <nav className="sys-nav-desktop" aria-label="주요 메뉴">
-          {([
-            ['quests', 'QUESTS', <CheckSquare key="q" size={15} />],
-            ['stats', 'STATS', <BarChart3 key="s" size={15} />],
-            ['rewards', 'REWARDS', <Gift key="r" size={15} />],
-            ['log', 'LOG', <Clock key="l" size={15} />]
-          ] as [TabKey, string, React.ReactNode][]).map(([k, label, icon]) => (
-            <button key={k} type="button" className={`sys-nav-btn ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)}>
-              <span>
-                {icon}
-                {label}
-                {k === 'rewards' && claimableCount > 0 && <strong style={{ color: 'var(--emerald)' }}>({claimableCount})</strong>}
-              </span>
-            </button>
-          ))}
-        </nav>
-
-        <div className="sys-right-stats">
-          <button type="button" className="sys-coin-chip" onClick={() => { setTab('rewards'); setRewardSub('shop'); }}>
-            ◆ {state.coins.toLocaleString('ko-KR')} C
-          </button>
+        <div className="topbar-actions">
           <button
             type="button"
-            className="sys-icon-btn"
-            aria-label="사운드 토글"
+            className={`circle-btn ${state.profile.soundOn ? 'light' : ''}`}
+            aria-label="효과음 켜기/끄기"
             onClick={() => setState((p) => ({ ...p, profile: { ...p.profile, soundOn: !p.profile.soundOn } }))}
           >
-            {state.profile.soundOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
+            {state.profile.soundOn ? <Headphones size={17} /> : <VolumeX size={17} />}
           </button>
-          <button type="button" className="sys-icon-btn" aria-label="퀘스트 추가" onClick={() => setShowAddQuest(true)}>
-            <Plus size={16} />
+          <button type="button" className="circle-btn" aria-label="설정" onClick={() => setTab('profile')}>
+            <Settings size={17} />
+          </button>
+          <button type="button" className="circle-btn" aria-label="보상 알림" onClick={() => { setTab('rewards'); setRewardSub('milestones'); }}>
+            <Bell size={17} />
+            {claimableCount > 0 && <span className="notif-badge">{claimableCount}</span>}
           </button>
         </div>
       </header>
 
-      {/* Main Asymmetric Split: Left HUD Command + Right Floating 3D Character */}
-      <div className="hud-arena">
-        <main className="hud-main-col">
-          {tab === 'quests' && (
-            <>
-              {/* Daily Ring + 6-Axis Deficit Hexagon */}
-              <section className="status-viz-band">
-                <div className="daily-ring-box">
-                  <svg viewBox="0 0 150 150" className="daily-ring-svg" aria-label="일간 목표 진행률">
-                    <circle cx="75" cy="75" r={ringR} fill="none" stroke="rgba(148,163,184,0.14)" strokeWidth="10" />
-                    <circle
-                      cx="75"
-                      cy="75"
-                      r={ringR}
-                      fill="none"
-                      stroke={dailyPct >= 100 ? '#10B981' : '#38BDF8'}
-                      strokeWidth="10"
-                      strokeLinecap="butt"
-                      strokeDasharray={ringC}
-                      strokeDashoffset={ringOffset}
-                      transform="rotate(-90 75 75)"
-                      style={{ transition: 'stroke-dashoffset 0.45s cubic-bezier(0.22,1,0.36,1)' }}
-                    />
-                    <text x="75" y="69" textAnchor="middle" fill="#F1F5F9" fontFamily="Rajdhani, sans-serif" fontWeight="700" fontSize="34">
-                      {dailyPct}%
-                    </text>
-                    <text x="75" y="90" textAnchor="middle" fill="#94A3B8" fontFamily="JetBrains Mono, monospace" fontSize="10.5">
-                      {todayXp}/{state.profile.dailyXpGoal} XP
-                    </text>
-                  </svg>
-                  <div className="ring-caption">
-                    TODAY BALANCE <strong>{todayCats.size}/3</strong> {todayCats.size >= 3 ? '(+20% ON)' : ''}
-                  </div>
-                </div>
+      {/* ==================== HOME ==================== */}
+      {tab === 'home' && (
+        <>
+          {/* Slim Top Gift Banner */}
+          <button
+            type="button"
+            className="slim-banner"
+            onClick={() => { setTab('rewards'); setRewardSub('milestones'); }}
+          >
+            <div className="banner-left">
+              <span className="banner-pill">
+                {nextMilestone ? (nextMilestone.diff <= 0 ? '달성!' : `Lv.${nextMilestone.targetLevel}`) : '보상'}
+              </span>
+              <span className="banner-text">
+                {nextMilestone
+                  ? nextMilestone.diff <= 0
+                    ? `'${nextMilestone.title}' 보상을 받을 수 있어요`
+                    : `${nextMilestone.title} 보상까지 ${nextMilestone.diff}레벨`
+                  : '나만의 다음 목표 보상을 등록해보세요'}
+              </span>
+            </div>
+            <span className="banner-gift">
+              <Gift size={19} color="#FDE68A" />
+              <ChevronRight size={17} />
+            </span>
+          </button>
 
-                <HexRadar state={state} selectedStatId={filterStat} onSelectStat={setFilterStat} />
-              </section>
-
-              {/* Visual Quest Medals */}
-              <section>
-                <div className="hud-sec-head" style={{ marginBottom: 12 }}>
-                  <div>
-                    <h2 className="hud-sec-title">DAILY QUESTS</h2>
-                    <span className="hud-sec-sub">메달을 탭하면 즉시 XP · 코인이 지급됩니다</span>
+          <div className="home-layout">
+            {/* Left Side (All Home Controls) */}
+            <div className="home-left">
+              {/* Status Header Row */}
+              <div className="status-row">
+                <div className="level-block">
+                  <div className="level-top">
+                    <span className="level-num tabular">Lv.{overallProg.level}</span>
+                    <ChevronDown size={15} color="#A4A9B8" />
+                    <span className="tier-chip">
+                      <span className="tier-dot" style={{ background: rank.color }} />
+                      {rank.kr}
+                    </span>
                   </div>
-                  <button type="button" className="hud-btn" onClick={() => setShowAddQuest(true)}>
-                    + QUEST
+                  <div className="mini-xp-track">
+                    <div className="mini-xp-fill" style={{ width: `${overallProg.percent}%` }} />
+                  </div>
+                  <div className="xp-caption tabular">
+                    다음 레벨까지 <strong>XP {remainingToNextLv}</strong>
+                  </div>
+                  <button
+                    type="button"
+                    className="coin-chip tabular"
+                    onClick={() => { setTab('rewards'); setRewardSub('shop'); }}
+                  >
+                    <span className="coin-circle" />
+                    {state.coins.toLocaleString('ko-KR')}
+                    <ChevronRight size={14} color="#8B92A5" />
                   </button>
                 </div>
 
-                <div className="stat-filter-strip" style={{ marginBottom: 12 }}>
-                  <button type="button" className={`sf-tab ${filterStat === 'all' ? 'active' : ''}`} onClick={() => setFilterStat('all')}>
-                    ALL
-                  </button>
-                  {deficitReport.items.map((it) => (
-                    <button
-                      key={it.cat.id}
-                      type="button"
-                      className={`sf-tab ${filterStat === it.cat.id ? 'active' : ''} ${it.isDeficit ? 'deficit-tab' : ''}`}
-                      onClick={() => setFilterStat(it.cat.id)}
-                    >
-                      <span style={{ width: 6, height: 6, background: it.isDeficit ? '#EF4444' : it.cat.color, display: 'inline-block' }} />
-                      {it.cat.code} · {it.cat.name}
-                      {it.isDeficit && <span style={{ color: filterStat === it.cat.id ? '#04070E' : '#EF4444' }}>-{it.gap}</span>}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="quest-medal-grid">
-                  {filteredActivities.map((act) => {
-                    const cat = state.categories.find((c) => c.id === act.categoryId);
-                    const tierMeta = getTierMeta(act.tier);
-                    const afterCats = new Set(todayCats);
-                    afterCats.add(act.categoryId);
-                    const { earnedXp, totalPct } = computeEffectiveXP(act.baseXp, calcStreak, afterCats.size);
-                    const count = doneCountByAct[act.id] || 0;
-                    return (
-                      <button
-                        key={act.id}
-                        type="button"
-                        className={`quest-medal ${flashId === act.id ? 'done-flash' : ''}`}
-                        style={{ ['--q-color' as string]: cat?.color || '#38BDF8' }}
-                        onClick={() => handleLogQuest(act.id)}
-                      >
-                        {count > 0 && <span className="qm-count-pip">×{count}</span>}
-                        <div className="qm-top">
-                          <span className="qm-icon-orb">
-                            <QuestIcon name={act.icon || cat?.icon || 'target'} size={19} color={cat?.color || '#38BDF8'} />
-                          </span>
-                          <span className={`qm-tier ${tierMeta.code}`}>{tierMeta.code}</span>
-                        </div>
-                        <div className="qm-title">{act.title}</div>
-                        <div className="qm-footer">
-                          <span className="qm-stat-code">{cat?.code || 'STAT'}</span>
-                          <span className="qm-xp">+{earnedXp} XP{totalPct > 0 ? ' *' : ''}</span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-
-              {/* Compact Today Log */}
-              <section>
-                <div className="hud-sec-head" style={{ marginBottom: 10 }}>
-                  <h3 className="hud-sec-title" style={{ fontSize: 17 }}>TODAY LOG ({todayLogs.length})</h3>
-                </div>
-                {todayLogs.length === 0 ? (
-                  <div className="mono" style={{ color: 'var(--ink-3)', fontSize: 12 }}>오늘 완료한 퀘스트가 없습니다.</div>
-                ) : (
-                  <div className="log-strip">
-                    {todayLogs.slice(0, 8).map((l) => {
-                      const cat = state.categories.find((c) => c.id === l.categoryId);
-                      return (
-                        <div key={l.id} className="log-row" style={{ ['--r-color' as string]: cat?.color || '#38BDF8' }}>
-                          <div className="log-row-left">
-                            <QuestIcon name={cat?.icon || 'target'} size={15} color={cat?.color || '#38BDF8'} />
-                            <div>
-                              <div className="log-row-title">{l.title}</div>
-                              <div className="log-row-meta">{formatTime(l.createdAt)} · {cat?.code}</div>
-                            </div>
-                          </div>
-                          <div className="log-row-right">
-                            <span className="log-xp-gain">+{l.earnedXp} XP</span>
-                            <button type="button" className="hud-btn-ghost" onClick={() => handleUndo(l.id)} aria-label="취소">
-                              <Undo2 size={13} />
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
+                <div className="context-right">
+                  <div className="streak-big tabular">
+                    <Flame size={20} color="#F5C443" fill="#F5C443" />
+                    {streak}일
                   </div>
-                )}
-              </section>
-            </>
-          )}
-
-          {tab === 'stats' && (
-            <>
-              <div className="hud-sec-head">
-                <div>
-                  <h2 className="hud-sec-title">6-AXIS STAT DIAGNOSTICS</h2>
-                  <span className="hud-sec-sub">목표 기준 LV.{deficitReport.targetLevel} 대비 부족 영역 실시간 감지</span>
+                  <div className="context-sub">
+                    오늘 {todayXp} XP · {todayLogs.length}건
+                  </div>
+                  <div className="context-sub-dim">
+                    {streakPct > 0 ? `스트릭 보너스 +${streakPct}%` : '3일 연속 +10% 보너스'}
+                  </div>
                 </div>
               </div>
 
-              <div className="hud-grid-2">
-                {deficitReport.items.map((it) => (
-                  <div key={it.cat.id} className={`hud-slot ${it.isDeficit ? 'deficit' : ''}`}>
-                    <div className="hud-slot-top">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <QuestIcon name={it.cat.icon} size={18} color={it.isDeficit ? '#EF4444' : it.cat.color} />
-                        <div>
-                          <div className="hud-slot-title">{it.cat.code} · {it.cat.name}</div>
-                          <div className="hud-slot-meta">{it.xp.toLocaleString('ko-KR')} XP</div>
-                        </div>
-                      </div>
-                      <span className="mono" style={{ fontWeight: 800, color: it.isDeficit ? '#EF4444' : it.cat.color }}>
-                        LV.{it.level} {it.isDeficit ? `(-${it.gap})` : ''}
-                      </span>
-                    </div>
-                    <div className="hud-gauge">
-                      <div
-                        className="hud-gauge-fill"
-                        style={{
-                          width: `${it.percent}%`,
-                          background: it.isDeficit ? '#EF4444' : it.cat.color
-                        }}
-                      />
-                    </div>
-                    <div className="hud-slot-foot">
-                      <span className="mono" style={{ fontSize: 11, color: 'var(--ink-3)' }}>
-                        {it.currentXp} / {it.needXp} XP
-                      </span>
-                      <button
-                        type="button"
-                        className="hud-btn-ghost"
-                        onClick={() => { setFilterStat(it.cat.id); setTab('quests'); }}
-                      >
-                        퀘스트 보기
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <section style={{ marginTop: 8 }}>
-                <div className="hud-sec-head" style={{ marginBottom: 10 }}>
-                  <h3 className="hud-sec-title" style={{ fontSize: 17 }}>QUEST CATALOG ({state.activities.length})</h3>
-                  <button type="button" className="hud-btn" onClick={() => setShowAddQuest(true)}>+ ADD</button>
+              {/* Mobile: 3D Robot Left + Mission Copy Right | Desktop: Copy Left (Robot Right) */}
+              <div className="hero-pair-mobile">
+                <div className="robot-col-mobile">
+                  <HeroStage3D
+                    level={overallProg.level}
+                    skinId={state.equippedSkin}
+                    splineUrl={state.profile.splineUrl}
+                    pulseKey={pulseKey}
+                    mobile3d={state.profile.mobile3d}
+                    compact
+                    onTap={() => setPulseKey((k) => k + 1)}
+                  />
                 </div>
-                <div className="log-strip">
-                  {state.activities.map((a) => {
-                    const cat = state.categories.find((c) => c.id === a.categoryId);
-                    return (
-                      <div key={a.id} className="log-row" style={{ ['--r-color' as string]: cat?.color || '#38BDF8' }}>
-                        <div className="log-row-left">
-                          <QuestIcon name={a.icon || cat?.icon || 'target'} size={15} color={cat?.color || '#38BDF8'} />
-                          <div>
-                            <div className="log-row-title">{a.title}</div>
-                            <div className="log-row-meta">{cat?.code} · {getTierMeta(a.tier).code} · {a.baseXp} XP</div>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          className="hud-btn-danger"
-                          onClick={() => setState((p) => ({ ...p, activities: p.activities.filter((x) => x.id !== a.id) }))}
-                        >
-                          <Trash2 size={13} />
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            </>
-          )}
 
-          {tab === 'rewards' && (
-            <>
-              <div className="stat-filter-strip">
-                <button type="button" className={`sf-tab ${rewardSub === 'milestones' ? 'active' : ''}`} onClick={() => setRewardSub('milestones')}>
-                  LEVEL REWARDS
-                </button>
-                <button type="button" className={`sf-tab ${rewardSub === 'shop' ? 'active' : ''}`} onClick={() => setRewardSub('shop')}>
-                  COIN SHOP
-                </button>
-                <button type="button" className={`sf-tab ${rewardSub === 'skins' ? 'active' : ''}`} onClick={() => setRewardSub('skins')}>
-                  3D CORE SKINS
-                </button>
-              </div>
-
-              {rewardSub === 'milestones' && (
-                <>
-                  <div className="hud-sec-head">
-                    <h2 className="hud-sec-title">LEVEL MILESTONES</h2>
-                    <button type="button" className="hud-btn" onClick={() => setShowAddMs(true)}>+ ADD</button>
-                  </div>
-                  <div className="hud-grid-2">
-                    {state.milestones.map((m) => {
-                      const cat = state.categories.find((c) => c.id === m.categoryId);
-                      const curLv = m.scope === 'overall' ? overallProg.level : getLevelProgress(getCategoryXP(state, m.categoryId || ''), categoryNeedXP).level;
-                      const unlocked = curLv >= m.targetLevel;
-                      return (
-                        <div key={m.id} className={`hud-slot ${unlocked && !m.claimed ? 'ready' : ''}`} style={{ opacity: m.claimed ? 0.55 : 1 }}>
-                          <div className="hud-slot-top">
-                            <div>
-                              <div className="hud-slot-title">{m.title}</div>
-                              <div className="hud-slot-meta">
-                                {m.scope === 'overall' ? `OVERALL LV.${m.targetLevel}` : `${cat?.code} LV.${m.targetLevel}`} (NOW LV.{curLv})
-                              </div>
-                            </div>
-                          </div>
-                          <div className="hud-slot-foot">
-                            <button
-                              type="button"
-                              className="hud-btn-danger"
-                              onClick={() => setState((p) => ({ ...p, milestones: p.milestones.filter((x) => x.id !== m.id) }))}
-                            >
-                              삭제
-                            </button>
-                            {m.claimed ? (
-                              <span className="mono" style={{ color: 'var(--emerald)', fontSize: 11.5, fontWeight: 700 }}>CLAIMED</span>
-                            ) : unlocked ? (
-                              <button type="button" className="hud-btn emerald" onClick={() => handleClaimMs(m.id)}>보상 수령</button>
-                            ) : (
-                              <span className="mono" style={{ color: 'var(--ink-3)', fontSize: 11.5 }}>-{m.targetLevel - curLv} LV</span>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
-
-              {rewardSub === 'shop' && (
-                <>
-                  <div className="hud-sec-head">
-                    <h2 className="hud-sec-title">COIN SHOP</h2>
-                    <button type="button" className="hud-btn" onClick={() => setShowAddShop(true)}>+ ADD</button>
-                  </div>
-                  <div className="hud-grid-2">
-                    {state.shopItems.map((s) => (
-                      <div key={s.id} className="hud-slot">
-                        <div className="hud-slot-top">
-                          <div>
-                            <div className="hud-slot-title">{s.title}</div>
-                            <div className="hud-slot-meta">{s.price.toLocaleString('ko-KR')} COINS</div>
-                          </div>
-                        </div>
-                        <div className="hud-slot-foot">
-                          <button
-                            type="button"
-                            className="hud-btn-danger"
-                            onClick={() => setState((p) => ({ ...p, shopItems: p.shopItems.filter((x) => x.id !== s.id) }))}
-                          >
-                            삭제
-                          </button>
-                          <button
-                            type="button"
-                            className="hud-btn gold"
-                            disabled={state.coins < s.price}
-                            style={{ opacity: state.coins < s.price ? 0.35 : 1 }}
-                            onClick={() => handleBuyShop(s.id)}
-                          >
-                            구매
-                          </button>
-                        </div>
-                      </div>
+                <div className="mission-speech">
+                  <span className="speech-kicker">
+                    <Sparkles size={13} />
+                    {heroSpeech.kicker}
+                  </span>
+                  <h1 className="speech-headline">
+                    {heroSpeech.headline.split('\n').map((line, i) => (
+                      <React.Fragment key={i}>
+                        {line}
+                        {i === 0 && <br />}
+                      </React.Fragment>
                     ))}
-                  </div>
-
-                  <div className="hud-sec-head" style={{ marginTop: 10 }}>
-                    <h3 className="hud-sec-title" style={{ fontSize: 17 }}>MY COUPONS ({state.coupons.filter((c) => !c.used).length})</h3>
-                  </div>
-                  <div className="log-strip">
-                    {state.coupons.length === 0 ? (
-                      <div className="mono" style={{ color: 'var(--ink-3)', fontSize: 12 }}>발급된 쿠폰이 없습니다.</div>
-                    ) : (
-                      state.coupons.map((c) => (
-                        <div key={c.id} className="log-row" style={{ ['--r-color' as string]: c.used ? '#64748B' : '#F5B942', opacity: c.used ? 0.5 : 1 }}>
-                          <div className="log-row-left">
-                            <div>
-                              <div className="log-row-title" style={{ textDecoration: c.used ? 'line-through' : 'none' }}>{c.title}</div>
-                              <div className="log-row-meta">{c.price} C · {c.used ? 'USED' : 'READY'}</div>
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            className="hud-btn-ghost"
-                            onClick={() => setState((p) => ({ ...p, coupons: p.coupons.map((x) => (x.id === c.id ? { ...x, used: !x.used } : x)) }))}
-                          >
-                            {c.used ? '복구' : '사용 완료'}
-                          </button>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </>
-              )}
-
-              {rewardSub === 'skins' && (
-                <>
-                  <div className="hud-sec-head">
-                    <div>
-                      <h2 className="hud-sec-title">3D GUARDIAN CORES</h2>
-                      <span className="hud-sec-sub">우측 3D 캐릭터의 아머·에너지 색상을 즉시 변경</span>
-                    </div>
-                  </div>
-                  <div className="hud-grid-2">
-                    {HERO_SKINS.map((sk) => {
-                      const owned = state.ownedSkins.includes(sk.id);
-                      const eq = state.equippedSkin === sk.id;
-                      return (
-                        <div key={sk.id} className={`hud-slot ${eq ? 'ready' : ''}`}>
-                          <div className="hud-slot-top">
-                            <div>
-                              <div className="hud-slot-title">{sk.name}</div>
-                              <div className="hud-slot-meta">{sk.desc}</div>
-                            </div>
-                            <span style={{ width: 18, height: 18, background: sk.core, border: '1px solid #fff' }} />
-                          </div>
-                          <div className="hud-slot-foot">
-                            <span className="mono" style={{ fontSize: 11.5, color: 'var(--ink-3)' }}>
-                              {eq ? 'EQUIPPED' : owned ? 'OWNED' : `${sk.price} C`}
-                            </span>
-                            <button type="button" className={`hud-btn ${eq ? 'emerald' : 'gold'}`} onClick={() => handleSkin(sk.id)}>
-                              {eq ? '적용 중' : owned ? '장착' : '구매'}
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
-            </>
-          )}
-
-          {tab === 'log' && (
-            <>
-              <div className="hud-sec-head">
-                <div>
-                  <h2 className="hud-sec-title">12-WEEK HEATMAP</h2>
-                  <span className="hud-sec-sub">총 누적 {totalXp.toLocaleString('ko-KR')} XP · 연속 {streak}일</span>
+                  </h1>
+                  <p className="speech-desc">{heroSpeech.desc}</p>
+                  <button
+                    type="button"
+                    className="speech-pill-btn"
+                    onClick={() => (dailyLeft > 0 ? openQuickLog('all') : setTab('stats'))}
+                  >
+                    {dailyLeft > 0 ? '미션 보기' : '밸런스 보기'}
+                  </button>
                 </div>
               </div>
-              <Heatmap logs={state.logs} />
 
-              <div className="hud-sec-head" style={{ marginTop: 10 }}>
-                <h2 className="hud-sec-title">SYSTEM CONFIG</h2>
-              </div>
-              <div>
-                <div className="sys-setting-row">
-                  <div style={{ flex: 1, minWidth: 220 }}>
-                    <div style={{ fontWeight: 700, fontSize: 13.5 }}>Spline 3D Scene URL (@splinetool/react-spline)</div>
-                    <div className="hud-slot-meta" style={{ marginTop: 3 }}>
-                      비워두면 내장 실시간 3D 가디언이 표시됩니다. `.splinecode` URL을 넣으면 즉시 교체됩니다.
+              {/* Swipeable Mission Progress Cards */}
+              <div className="mission-carousel" aria-label="진행 중인 미션">
+                <button type="button" className="mission-card" onClick={() => openQuickLog('all')}>
+                  <div className="mc-top">
+                    <div className="mc-title-group">
+                      <span className="mc-title">오늘의 목표</span>
+                      <span className="mc-pill tabular">{todayLogs.length}건 완료</span>
                     </div>
-                    <input
-                      className="hud-input mono"
-                      style={{ marginTop: 8 }}
-                      placeholder="https://prod.spline.design/.../scene.splinecode"
-                      value={splineDraft}
-                      onChange={(e) => setSplineDraft(e.target.value)}
+                    <span className="mc-date">오늘까지</span>
+                  </div>
+                  <div className="mc-mid">
+                    <span className="mc-desc">하루 성장 경험치 채우기</span>
+                    <span className="mc-frac tabular">{todayXp} / {dailyGoal} XP</span>
+                  </div>
+                  <div className="mc-bar-track">
+                    <div className="mc-bar-fill" style={{ width: `${dailyPct}%` }} />
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  className={`mission-card ${weakest?.isDeficit ? 'warn' : ''}`}
+                  onClick={() => {
+                    if (weakest?.isDeficit) openQuickLog(weakest.cat.id);
+                    else setTab('stats');
+                  }}
+                >
+                  <div className="mc-top">
+                    <div className="mc-title-group">
+                      <span className="mc-title">
+                        {weakest?.isDeficit ? `${weakest.cat.name} 보완하기` : '밸런스 미션'}
+                      </span>
+                      <span className={`mc-pill tabular ${weakest?.isDeficit ? 'coral' : ''}`}>
+                        {weakest?.isDeficit ? `-${weakest.gap} Lv` : `${todayCats.size}/3 영역`}
+                      </span>
+                    </div>
+                    <span className="mc-date">{todayCats.size >= 3 ? '+20% 활성' : '보너스'}</span>
+                  </div>
+                  <div className="mc-mid">
+                    <span className="mc-desc">
+                      {weakest?.isDeficit
+                        ? `목표 Lv.${deficitReport.targetLevel}까지 채우기`
+                        : '하루 3영역 달성 시 +20%'}
+                    </span>
+                    <span className="mc-frac tabular">
+                      {weakest?.isDeficit ? `Lv.${weakest.level} / ${deficitReport.targetLevel}` : `${todayCats.size} / 3`}
+                    </span>
+                  </div>
+                  <div className="mc-bar-track">
+                    <div
+                      className={`mc-bar-fill ${weakest?.isDeficit ? 'coral' : ''}`}
+                      style={{
+                        width: `${weakest?.isDeficit ? Math.max(12, Math.round((weakest.level / deficitReport.targetLevel) * 100)) : balancePctDone}%`
+                      }}
                     />
                   </div>
-                  <button
-                    type="button"
-                    className="hud-btn"
-                    onClick={() => {
-                      setState((p) => ({ ...p, profile: { ...p.profile, splineUrl: splineDraft.trim() } }));
-                      notify('Spline 3D 씬 설정 저장');
-                    }}
-                  >
-                    적용
-                  </button>
-                </div>
-
-                <div className="sys-setting-row">
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: 13.5 }}>모바일 3D 렌더링</div>
-                    <div className="hud-slot-meta">기본 OFF (배터리·성능을 위해 가벼운 홀로그램 표시)</div>
-                  </div>
-                  <button
-                    type="button"
-                    className="hud-btn-ghost"
-                    onClick={() => setState((p) => ({ ...p, profile: { ...p.profile, mobile3d: !p.profile.mobile3d } }))}
-                  >
-                    {state.profile.mobile3d ? '3D ON' : 'LIGHT MODE'}
-                  </button>
-                </div>
-
-                <div className="sys-setting-row">
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: 13.5 }}>데이터 백업 (JSON)</div>
-                    <div className="hud-slot-meta">기기 간 이동 및 복원</div>
-                  </div>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <button type="button" className="hud-btn-ghost" onClick={handleExport}>내보내기</button>
-                    <label className="hud-btn-ghost" style={{ cursor: 'pointer' }}>
-                      불러오기
-                      <input type="file" accept="application/json" hidden onChange={handleImport} />
-                    </label>
-                  </div>
-                </div>
-
-                <div className="sys-setting-row">
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: 13.5 }}>초기화</div>
-                    <div className="hud-slot-meta">모든 기록과 코인을 리셋합니다</div>
-                  </div>
-                  <button
-                    type="button"
-                    className="hud-btn-danger"
-                    onClick={() => {
-                      if (!confirm('모든 데이터를 초기화할까요?')) return;
-                      setState(StorageAdapter.reset());
-                      notify('초기화 완료');
-                    }}
-                  >
-                    RESET
-                  </button>
-                </div>
+                </button>
               </div>
-            </>
-          )}
-        </main>
 
-        {/* Right Floating 3D Character Stage */}
-        <aside className="hero-stage-col" aria-label="3D 캐릭터 스테이지">
-          <HeroStage3D
-            level={overallProg.level}
-            skinId={state.equippedSkin}
-            splineUrl={state.profile.splineUrl}
-            pulseKey={pulseKey}
-            mobile3d={state.profile.mobile3d}
-            onOpenSettings={() => setTab('log')}
-          />
-
-          <div className="xp-telemetry">
-            <div className="xp-top-row">
-              <div className="xp-lv-big">
-                LV.<span>{String(overallProg.level).padStart(2, '0')}</span>
-              </div>
-              <div className="xp-ratio">
-                {overallProg.currentXp} / {overallProg.needXp} XP
+              {/* Signature Dual Rounded CTA Buttons */}
+              <div className="cta-row">
+                <button type="button" className="cta-btn lime" onClick={() => openQuickLog('all')}>
+                  <Play size={17} fill="#111318" />
+                  활동 기록
+                </button>
+                <button type="button" className="cta-btn sky" onClick={() => setTab('stats')}>
+                  <BarChart2 size={18} />
+                  내 스탯
+                </button>
               </div>
             </div>
-            <div className="hud-gauge">
-              <div className="hud-gauge-fill" style={{ width: `${overallProg.percent}%` }} />
-            </div>
-            <div className="mini-metrics-row">
-              <span>STREAK <strong>{streak}D</strong> {streakPct > 0 ? `(+${streakPct}%)` : ''}</span>
-              <span>RANK <strong style={{ color: rank.color }}>{rank.code}</strong></span>
+
+            {/* Desktop Right Floating 3D Character Stage */}
+            <div className="hero-right-desktop">
+              <HeroStage3D
+                level={overallProg.level}
+                skinId={state.equippedSkin}
+                splineUrl={state.profile.splineUrl}
+                pulseKey={pulseKey}
+                mobile3d={state.profile.mobile3d}
+                mirror
+                onTap={() => setPulseKey((k) => k + 1)}
+              />
             </div>
           </div>
-        </aside>
-      </div>
+        </>
+      )}
 
-      {/* Mobile Bottom Navigation */}
-      <nav className="sys-nav-mobile" aria-label="모바일 하단 메뉴">
-        {([
-          ['quests', 'QUESTS', <CheckSquare key="mq" size={18} />],
-          ['stats', 'STATS', <BarChart3 key="ms" size={18} />],
-          ['rewards', 'REWARDS', <Gift key="mr" size={18} />],
-          ['log', 'LOG', <Clock key="ml" size={18} />]
-        ] as [TabKey, string, React.ReactNode][]).map(([k, label, icon]) => (
-          <button key={k} type="button" className={`sys-mob-btn ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)}>
-            {icon}
-            <span>{label}</span>
-            {k === 'rewards' && claimableCount > 0 && <span className="nav-badge-dot" />}
-          </button>
-        ))}
-      </nav>
-
-      {/* Rank Up Cinematic Modal */}
-      {rankUpModal && (
-        <div className="hud-modal-bg" onClick={() => setRankUpModal(null)}>
-          <div className="hud-modal rankup-banner" onClick={(e) => e.stopPropagation()}>
-            <div className="rankup-kicker">SYSTEM // LEVEL UP</div>
-            <div className="rankup-lv">{rankUpModal.title}</div>
-            <div className="mono" style={{ fontSize: 13, color: 'var(--ink-2)' }}>{rankUpModal.sub}</div>
-            <div className="rankup-bonus">BONUS +{rankUpModal.bonusCoins} COINS</div>
+      {/* ==================== STATS (6-AXIS DEFICIT HEXAGON) ==================== */}
+      {tab === 'stats' && (
+        <div className="page-stack">
+          <div className="page-head">
             <div>
-              <button type="button" className="hud-btn" style={{ width: '100%', padding: 12 }} onClick={() => setRankUpModal(null)}>
-                CONFIRM
+              <h1 className="page-title">내 스탯</h1>
+              <p className="page-sub">육각형에서 부족한 영역을 확인하고 바로 채울 수 있어요</p>
+            </div>
+            <button type="button" className="soft-btn lime" onClick={() => openQuickLog(filterStat)}>
+              + 기록하기
+            </button>
+          </div>
+
+          <div className="stats-top-grid">
+            <HexRadar state={state} selectedStatId={filterStat} onSelectStat={setFilterStat} />
+
+            <div className="page-stack" style={{ gap: 10 }}>
+              {deficitReport.items.map((it) => (
+                <div key={it.cat.id} className={`stat-bar-row ${it.isDeficit ? 'deficit' : ''}`}>
+                  <div className="sb-head">
+                    <div className="sb-left">
+                      <span className="sb-icon">
+                        <QuestIcon name={it.cat.icon} size={18} color={it.isDeficit ? '#FF5A65' : it.cat.color} />
+                      </span>
+                      <div>
+                        <div className="sb-name">{it.cat.name}</div>
+                        <div className="sb-xp tabular">누적 {it.xp.toLocaleString('ko-KR')} XP</div>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <span className={`sb-lv tabular ${it.isDeficit ? 'deficit' : ''}`}>
+                        Lv.{it.level}{it.isDeficit ? ` (-${it.gap})` : ''}
+                      </span>
+                      <button type="button" className="soft-btn" onClick={() => openQuickLog(it.cat.id)}>
+                        채우기
+                      </button>
+                    </div>
+                  </div>
+                  <div className="mc-bar-track">
+                    <div
+                      className={`mc-bar-fill ${it.isDeficit ? 'coral' : ''}`}
+                      style={{ width: `${it.percent}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="page-head" style={{ marginTop: 8 }}>
+            <h2 style={{ fontSize: 18, fontWeight: 800, margin: 0 }}>등록된 활동 ({state.activities.length})</h2>
+            <button type="button" className="soft-btn" onClick={() => setShowAddQuest(true)}>
+              <Plus size={15} /> 활동 추가
+            </button>
+          </div>
+          <div className="log-list">
+            {state.activities.map((a) => {
+              const cat = state.categories.find((c) => c.id === a.categoryId);
+              return (
+                <div key={a.id} className="log-item">
+                  <div className="log-item-left">
+                    <span className="qr-icon" style={{ width: 34, height: 34 }}>
+                      <QuestIcon name={a.icon || cat?.icon || 'target'} size={16} color={cat?.color || '#A78BFA'} />
+                    </span>
+                    <div>
+                      <div className="log-title">{a.title}</div>
+                      <div className="log-meta tabular">{cat?.name} · 기본 {a.baseXp} XP</div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="soft-btn danger"
+                    onClick={() => setState((p) => ({ ...p, activities: p.activities.filter((x) => x.id !== a.id) }))}
+                    aria-label="삭제"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* ==================== REWARDS ==================== */}
+      {tab === 'rewards' && (
+        <div className="page-stack">
+          <div className="page-head">
+            <div>
+              <h1 className="page-title">보상</h1>
+              <p className="page-sub tabular">보유 코인 {state.coins.toLocaleString('ko-KR')}개</p>
+            </div>
+            {rewardSub === 'milestones' && (
+              <button type="button" className="soft-btn violet" onClick={() => setShowAddMs(true)}>+ 보상 추가</button>
+            )}
+            {rewardSub === 'shop' && (
+              <button type="button" className="soft-btn lime" onClick={() => setShowAddShop(true)}>+ 상품 추가</button>
+            )}
+          </div>
+
+          <div className="seg-row">
+            <button type="button" className={`seg-pill ${rewardSub === 'milestones' ? 'active' : ''}`} onClick={() => setRewardSub('milestones')}>레벨 보상</button>
+            <button type="button" className={`seg-pill ${rewardSub === 'shop' ? 'active' : ''}`} onClick={() => setRewardSub('shop')}>코인 상점</button>
+            <button type="button" className={`seg-pill ${rewardSub === 'themes' ? 'active' : ''}`} onClick={() => setRewardSub('themes')}>캐릭터 조명</button>
+          </div>
+
+          {rewardSub === 'milestones' && (
+            <div className="grid-2">
+              {state.milestones.map((m) => {
+                const cat = state.categories.find((c) => c.id === m.categoryId);
+                const curLv = m.scope === 'overall' ? overallProg.level : getLevelProgress(getCategoryXP(state, m.categoryId || ''), categoryNeedXP).level;
+                const unlocked = curLv >= m.targetLevel;
+                return (
+                  <div key={m.id} className="surface-card" style={{ opacity: m.claimed ? 0.55 : 1, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <div className="sb-head">
+                      <div>
+                        <div className="sb-name">{m.title}</div>
+                        <div className="sb-xp tabular">
+                          {m.scope === 'overall' ? `종합 Lv.${m.targetLevel}` : `${cat?.name} Lv.${m.targetLevel}`} · 현재 Lv.{curLv}
+                        </div>
+                      </div>
+                      <Gift size={20} color={unlocked && !m.claimed ? '#C7F238' : '#6D7385'} />
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto' }}>
+                      <button
+                        type="button"
+                        className="soft-btn danger"
+                        onClick={() => setState((p) => ({ ...p, milestones: p.milestones.filter((x) => x.id !== m.id) }))}
+                      >
+                        삭제
+                      </button>
+                      {m.claimed ? (
+                        <span style={{ fontSize: 12.5, fontWeight: 700, color: '#34D399' }}>수령 완료</span>
+                      ) : unlocked ? (
+                        <button type="button" className="soft-btn lime" onClick={() => handleClaimMs(m.id)}>보상 받기</button>
+                      ) : (
+                        <span className="tabular" style={{ fontSize: 12.5, color: 'var(--ink-3)' }}>{m.targetLevel - curLv}레벨 남음</span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {rewardSub === 'shop' && (
+            <>
+              <div className="grid-2">
+                {state.shopItems.map((s) => {
+                  const canBuy = state.coins >= s.price;
+                  return (
+                    <div key={s.id} className="surface-card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                      <div className="sb-head">
+                        <div>
+                          <div className="sb-name">{s.title}</div>
+                          <div className="sb-xp tabular">{s.price.toLocaleString('ko-KR')} 코인</div>
+                        </div>
+                        <span className="coin-circle" />
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto' }}>
+                        <button
+                          type="button"
+                          className="soft-btn danger"
+                          onClick={() => setState((p) => ({ ...p, shopItems: p.shopItems.filter((x) => x.id !== s.id) }))}
+                        >
+                          삭제
+                        </button>
+                        <button
+                          type="button"
+                          className={`soft-btn ${canBuy ? 'lime' : ''}`}
+                          disabled={!canBuy}
+                          style={{ opacity: canBuy ? 1 : 0.45 }}
+                          onClick={() => handleBuyShop(s.id)}
+                        >
+                          {canBuy ? '쿠폰 구매' : '코인 부족'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="page-head" style={{ marginTop: 8 }}>
+                <h2 style={{ fontSize: 17, fontWeight: 800, margin: 0 }}>내 쿠폰함 ({state.coupons.filter((c) => !c.used).length})</h2>
+              </div>
+              <div className="log-list">
+                {state.coupons.length === 0 ? (
+                  <div className="surface-card" style={{ color: 'var(--ink-3)', textAlign: 'center', fontSize: 13.5 }}>아직 구매한 쿠폰이 없어요</div>
+                ) : (
+                  state.coupons.map((c) => (
+                    <div key={c.id} className="log-item" style={{ opacity: c.used ? 0.5 : 1 }}>
+                      <div>
+                        <div className="log-title" style={{ textDecoration: c.used ? 'line-through' : 'none' }}>{c.title}</div>
+                        <div className="log-meta tabular">{c.price} 코인 · {c.used ? '사용 완료' : '사용 가능'}</div>
+                      </div>
+                      <button
+                        type="button"
+                        className="soft-btn"
+                        onClick={() => setState((p) => ({ ...p, coupons: p.coupons.map((x) => (x.id === c.id ? { ...x, used: !x.used } : x)) }))}
+                      >
+                        {c.used ? '복구' : '사용'}
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </>
+          )}
+
+          {rewardSub === 'themes' && (
+            <div className="grid-2">
+              {HERO_SKINS.map((sk) => {
+                const owned = state.ownedSkins.includes(sk.id);
+                const eq = state.equippedSkin === sk.id;
+                return (
+                  <div key={sk.id} className="surface-card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <div className="sb-head">
+                      <div>
+                        <div className="sb-name">{sk.name}</div>
+                        <div className="sb-xp">{sk.desc}</div>
+                      </div>
+                      <span style={{ width: 22, height: 22, borderRadius: '50%', background: sk.core }} />
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto' }}>
+                      <span className="tabular" style={{ fontSize: 12.5, color: 'var(--ink-3)' }}>
+                        {eq ? '적용 중' : owned ? '보유 중' : `${sk.price} 코인`}
+                      </span>
+                      <button type="button" className={`soft-btn ${eq ? 'sky' : 'lime'}`} onClick={() => handleSkin(sk.id)}>
+                        {eq ? '적용됨' : owned ? '적용' : '구매'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ==================== LOG / HEATMAP ==================== */}
+      {tab === 'log' && (
+        <div className="page-stack">
+          <div className="page-head">
+            <div>
+              <h1 className="page-title">기록</h1>
+              <p className="page-sub tabular">총 누적 {totalXp.toLocaleString('ko-KR')} XP · 연속 {streak}일</p>
+            </div>
+          </div>
+
+          <div className="surface-card">
+            <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 12 }}>최근 12주 잔디</div>
+            <Heatmap logs={state.logs} />
+          </div>
+
+          <div className="page-head" style={{ marginTop: 4 }}>
+            <h2 style={{ fontSize: 17, fontWeight: 800, margin: 0 }}>최근 활동 내역</h2>
+          </div>
+          <div className="log-list">
+            {state.logs.length === 0 ? (
+              <div className="surface-card" style={{ color: 'var(--ink-3)', textAlign: 'center', fontSize: 13.5 }}>아직 기록이 없어요</div>
+            ) : (
+              state.logs.slice(0, 25).map((l) => {
+                const cat = state.categories.find((c) => c.id === l.categoryId);
+                return (
+                  <div key={l.id} className="log-item">
+                    <div className="log-item-left">
+                      <span className="qr-icon" style={{ width: 34, height: 34 }}>
+                        <QuestIcon name={cat?.icon || 'target'} size={16} color={cat?.color || '#A78BFA'} />
+                      </span>
+                      <div>
+                        <div className="log-title">{l.title}</div>
+                        <div className="log-meta tabular">{l.dateKey} {formatTime(l.createdAt)} · {cat?.name}</div>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <span className="log-gain tabular">+{l.earnedXp} XP</span>
+                      <button type="button" className="soft-btn" onClick={() => handleUndo(l.id)} aria-label="취소">
+                        <Undo2 size={13} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ==================== PROFILE / SETTINGS ==================== */}
+      {tab === 'profile' && (
+        <div className="page-stack">
+          <div className="page-head">
+            <div>
+              <h1 className="page-title">설정</h1>
+              <p className="page-sub">3D 캐릭터 연동, 사운드 및 백업을 관리해요</p>
+            </div>
+          </div>
+
+          <div className="surface-card">
+            <div className="setting-row">
+              <div>
+                <div className="setting-title">닉네임</div>
+                <div className="setting-desc">현재: {state.profile.name}</div>
+              </div>
+              <button
+                type="button"
+                className="soft-btn"
+                onClick={() => {
+                  const next = prompt('새 닉네임을 입력하세요', state.profile.name);
+                  if (next && next.trim()) setState((p) => ({ ...p, profile: { ...p.profile, name: next.trim().slice(0, 14) } }));
+                }}
+              >
+                변경
+              </button>
+            </div>
+
+            <div className="setting-row">
+              <div>
+                <div className="setting-title">하루 목표 XP</div>
+                <div className="setting-desc tabular">현재 {state.profile.dailyXpGoal} XP</div>
+              </div>
+              <button
+                type="button"
+                className="soft-btn"
+                onClick={() => {
+                  const next = prompt('하루 목표 XP를 입력하세요 (예: 100, 120, 150)', String(state.profile.dailyXpGoal));
+                  const num = Number(next);
+                  if (num >= 20 && num <= 2000) setState((p) => ({ ...p, profile: { ...p.profile, dailyXpGoal: Math.round(num) } }));
+                }}
+              >
+                수정
+              </button>
+            </div>
+
+            <div className="setting-row">
+              <div>
+                <div className="setting-title">효과음</div>
+                <div className="setting-desc">활동 기록 및 레벨업 사운드</div>
+              </div>
+              <button
+                type="button"
+                className={`soft-btn ${state.profile.soundOn ? 'sky' : ''}`}
+                onClick={() => setState((p) => ({ ...p, profile: { ...p.profile, soundOn: !p.profile.soundOn } }))}
+              >
+                {state.profile.soundOn ? '켜짐' : '꺼짐'}
+              </button>
+            </div>
+
+            <div className="setting-row">
+              <div style={{ flex: 1, minWidth: 220 }}>
+                <div className="setting-title">Spline 3D 씬 URL 연결</div>
+                <div className="setting-desc">비워두면 내장 3D 미니 로봇이 표시돼요. `.splinecode` 주소를 넣으면 실시간 3D로 교체됩니다.</div>
+                <input
+                  className="field-input"
+                  style={{ marginTop: 8 }}
+                  placeholder="https://prod.spline.design/.../scene.splinecode"
+                  value={splineDraft}
+                  onChange={(e) => setSplineDraft(e.target.value)}
+                />
+              </div>
+              <button
+                type="button"
+                className="soft-btn violet"
+                onClick={() => {
+                  setState((p) => ({ ...p, profile: { ...p.profile, splineUrl: splineDraft.trim() } }));
+                  notify('Spline URL을 저장했어요');
+                }}
+              >
+                적용
+              </button>
+            </div>
+
+            <div className="setting-row">
+              <div>
+                <div className="setting-title">모바일 실시간 Spline 3D</div>
+                <div className="setting-desc">기본 꺼짐 (배터리와 속도를 위해 가벼운 3D 렌더 사용)</div>
+              </div>
+              <button
+                type="button"
+                className="soft-btn"
+                onClick={() => setState((p) => ({ ...p, profile: { ...p.profile, mobile3d: !p.profile.mobile3d } }))}
+              >
+                {state.profile.mobile3d ? '켜짐' : '꺼짐'}
+              </button>
+            </div>
+
+            <div className="setting-row">
+              <div>
+                <div className="setting-title">데이터 백업 (JSON)</div>
+                <div className="setting-desc">폰 ↔ PC 기록 이동 및 보관</div>
+              </div>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button type="button" className="soft-btn" onClick={handleExport}>내보내기</button>
+                <label className="soft-btn" style={{ cursor: 'pointer' }}>
+                  불러오기
+                  <input type="file" accept="application/json" hidden onChange={handleImport} />
+                </label>
+              </div>
+            </div>
+
+            <div className="setting-row">
+              <div>
+                <div className="setting-title">초기화</div>
+                <div className="setting-desc">모든 기록과 코인을 처음으로 되돌립니다</div>
+              </div>
+              <button
+                type="button"
+                className="soft-btn danger"
+                onClick={() => {
+                  if (!confirm('정말 초기화할까요?')) return;
+                  setState(StorageAdapter.reset());
+                  notify('초기화했어요');
+                }}
+              >
+                초기화
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Add Quest Modal */}
+      {/* ==================== FLOATING PILL BOTTOM NAV (MOBILE) ==================== */}
+      <div className="floating-nav-wrap">
+        <nav className="floating-nav" aria-label="하단 메뉴">
+          <button type="button" className={`fnav-btn ${tab === 'home' ? 'active' : ''}`} onClick={() => setTab('home')}>
+            <Home size={19} />
+            {tab === 'home' && <span>홈</span>}
+          </button>
+          <button type="button" className={`fnav-btn ${tab === 'stats' ? 'active' : ''}`} onClick={() => setTab('stats')}>
+            <BarChart2 size={19} />
+            {tab === 'stats' && <span>스탯</span>}
+          </button>
+          <button type="button" className={`fnav-btn ${tab === 'rewards' ? 'active' : ''}`} onClick={() => setTab('rewards')}>
+            <Gift size={19} />
+            {claimableCount > 0 && <span className="fnav-dot" />}
+          </button>
+          <button type="button" className={`fnav-btn ${tab === 'log' ? 'active' : ''}`} onClick={() => setTab('log')}>
+            <Clock size={19} />
+          </button>
+          <button type="button" className={`fnav-btn ${tab === 'profile' ? 'active' : ''}`} onClick={() => setTab('profile')} aria-label="설정">
+            <span className="avatar-p">{avatarInitial}</span>
+          </button>
+        </nav>
+      </div>
+
+      {/* ==================== ONE-TAP ACTIVITY BOTTOM SHEET ==================== */}
+      {logSheetOpen && (
+        <div className="modal-bg" onClick={() => setLogSheetOpen(false)}>
+          <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-handle" />
+            <div className="sheet-head">
+              <h2 className="sheet-title">어떤 활동을 완료했나요?</h2>
+              <button type="button" className="circle-btn" style={{ width: 32, height: 32 }} onClick={() => setLogSheetOpen(false)}>
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="seg-row" style={{ marginBottom: 14 }}>
+              <button type="button" className={`seg-pill ${filterStat === 'all' ? 'active' : ''}`} onClick={() => setFilterStat('all')}>전체</button>
+              {deficitReport.items.map((it) => (
+                <button
+                  key={it.cat.id}
+                  type="button"
+                  className={`seg-pill ${filterStat === it.cat.id ? 'active' : ''} ${it.isDeficit ? 'coral' : ''}`}
+                  onClick={() => setFilterStat(it.cat.id)}
+                >
+                  {it.cat.name}{it.isDeficit ? ` -${it.gap}` : ''}
+                </button>
+              ))}
+            </div>
+
+            <div className="quest-sheet-grid">
+              {filteredActivities.map((act) => {
+                const cat = state.categories.find((c) => c.id === act.categoryId);
+                const afterCats = new Set(todayCats);
+                afterCats.add(act.categoryId);
+                const { earnedXp } = computeEffectiveXP(act.baseXp, calcStreak, afterCats.size);
+                return (
+                  <button key={act.id} type="button" className="quest-row-btn" onClick={() => handleLogQuest(act.id)}>
+                    <div className="qr-left">
+                      <span className="qr-icon">
+                        <QuestIcon name={act.icon || cat?.icon || 'target'} size={18} color={cat?.color || '#A78BFA'} />
+                      </span>
+                      <div>
+                        <div className="qr-title">{act.title}</div>
+                        <div className="qr-meta">{cat?.name} · {getTierMeta(act.tier).label}</div>
+                      </div>
+                    </div>
+                    <span className="qr-xp tabular">+{earnedXp} XP</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              className="soft-btn"
+              style={{ width: '100%', marginTop: 14, padding: '12px' }}
+              onClick={() => { setLogSheetOpen(false); setShowAddQuest(true); }}
+            >
+              <Plus size={15} /> 새 활동 추가하기
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== LEVEL UP MODAL ==================== */}
+      {levelUpModal && (
+        <div className="modal-bg" onClick={() => setLevelUpModal(null)}>
+          <div className="modal-sheet levelup-modal" onClick={(e) => e.stopPropagation()}>
+            <span className="lvup-badge">LEVEL UP</span>
+            <h2 className="lvup-big tabular">{levelUpModal.title}</h2>
+            <p style={{ color: 'var(--ink-2)', margin: 0 }}>{levelUpModal.sub}</p>
+            <div className="lvup-coins tabular">
+              <span className="coin-circle" /> +{levelUpModal.bonusCoins} 코인
+            </div>
+            <div>
+              <button type="button" className="cta-btn lime" style={{ width: '100%' }} onClick={() => setLevelUpModal(null)}>
+                계속하기
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add Quest / Milestone / Shop Modals */}
       {showAddQuest && (
-        <div className="hud-modal-bg" onClick={() => setShowAddQuest(false)}>
-          <div className="hud-modal" onClick={(e) => e.stopPropagation()}>
-            <h2 className="hud-modal-title">NEW QUEST</h2>
+        <div className="modal-bg" onClick={() => setShowAddQuest(false)}>
+          <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-handle" />
+            <div className="sheet-head">
+              <h2 className="sheet-title">새 활동 추가</h2>
+              <button type="button" className="circle-btn" style={{ width: 32, height: 32 }} onClick={() => setShowAddQuest(false)}><X size={16} /></button>
+            </div>
             <form onSubmit={handleAddQuest}>
-              <div className="form-row">
-                <label>퀘스트 이름</label>
-                <input className="hud-input" required value={qTitle} onChange={(e) => setQTitle(e.target.value)} placeholder="예: 영단어 30개 암기" />
+              <div className="field">
+                <label>활동 이름</label>
+                <input className="field-input" required value={qTitle} onChange={(e) => setQTitle(e.target.value)} placeholder="예: 영어 단어 30개" />
               </div>
-              <div className="form-row">
-                <label>6축 영역</label>
-                <select className="hud-select" value={qCat} onChange={(e) => setQCat(e.target.value)}>
-                  {state.categories.map((c) => (
-                    <option key={c.id} value={c.id}>{c.code} · {c.name}</option>
-                  ))}
+              <div className="field">
+                <label>영역</label>
+                <select className="field-select" value={qCat} onChange={(e) => setQCat(e.target.value)}>
+                  {state.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </div>
-              <div className="form-row">
-                <label>난이도 등급</label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 6 }}>
+              <div className="field">
+                <label>난이도</label>
+                <div className="seg-row">
                   {DIFFICULTY_TIERS.map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      className={`sf-tab ${qTier === t.id ? 'active' : ''}`}
-                      onClick={() => { setQTier(t.id); setQXp(t.xp); }}
-                    >
-                      {t.code} ({t.xp})
+                    <button key={t.id} type="button" className={`seg-pill ${qTier === t.id ? 'active' : ''}`} onClick={() => { setQTier(t.id); setQXp(t.xp); }}>
+                      {t.label} ({t.xp})
                     </button>
                   ))}
                 </div>
               </div>
-              <div className="form-row">
+              <div className="field">
                 <label>기본 XP</label>
-                <input className="hud-input mono" type="number" min={1} max={500} value={qXp} onChange={(e) => setQXp(Number(e.target.value))} />
+                <input className="field-input tabular" type="number" min={1} max={500} value={qXp} onChange={(e) => setQXp(Number(e.target.value))} />
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
-                <button type="button" className="hud-btn-ghost" onClick={() => setShowAddQuest(false)}>취소</button>
-                <button type="submit" className="hud-btn">등록</button>
-              </div>
+              <button type="submit" className="cta-btn lime" style={{ width: '100%', height: 50, marginTop: 6 }}>추가하기</button>
             </form>
           </div>
         </div>
       )}
 
-      {/* Add Milestone Modal */}
       {showAddMs && (
-        <div className="hud-modal-bg" onClick={() => setShowAddMs(false)}>
-          <div className="hud-modal" onClick={(e) => e.stopPropagation()}>
-            <h2 className="hud-modal-title">NEW MILESTONE</h2>
+        <div className="modal-bg" onClick={() => setShowAddMs(false)}>
+          <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-handle" />
+            <div className="sheet-head">
+              <h2 className="sheet-title">레벨 보상 추가</h2>
+              <button type="button" className="circle-btn" style={{ width: 32, height: 32 }} onClick={() => setShowAddMs(false)}><X size={16} /></button>
+            </div>
             <form onSubmit={handleAddMs}>
-              <div className="form-row">
+              <div className="field">
                 <label>보상 내용</label>
-                <input className="hud-input" required value={msTitle} onChange={(e) => setMsTitle(e.target.value)} placeholder="예: 갖고 싶던 장비 구매" />
+                <input className="field-input" required value={msTitle} onChange={(e) => setMsTitle(e.target.value)} placeholder="예: 갖고 싶던 운동화" />
               </div>
-              <div className="form-row">
-                <label>기준 레벨</label>
-                <select className="hud-select" value={msScope} onChange={(e) => setMsScope(e.target.value)}>
-                  <option value="overall">OVERALL (종합)</option>
-                  {state.categories.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}
+              <div className="field">
+                <label>기준</label>
+                <select className="field-select" value={msScope} onChange={(e) => setMsScope(e.target.value)}>
+                  <option value="overall">종합 레벨</option>
+                  {state.categories.map((c) => <option key={c.id} value={c.id}>{c.name} 레벨</option>)}
                 </select>
               </div>
-              <div className="form-row">
+              <div className="field">
                 <label>목표 레벨</label>
-                <input className="hud-input mono" type="number" min={2} max={100} value={msLv} onChange={(e) => setMsLv(Number(e.target.value))} />
+                <input className="field-input tabular" type="number" min={2} max={100} value={msLv} onChange={(e) => setMsLv(Number(e.target.value))} />
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
-                <button type="button" className="hud-btn-ghost" onClick={() => setShowAddMs(false)}>취소</button>
-                <button type="submit" className="hud-btn">등록</button>
-              </div>
+              <button type="submit" className="cta-btn lime" style={{ width: '100%', height: 50, marginTop: 6 }}>추가하기</button>
             </form>
           </div>
         </div>
       )}
 
-      {/* Add Shop Item Modal */}
       {showAddShop && (
-        <div className="hud-modal-bg" onClick={() => setShowAddShop(false)}>
-          <div className="hud-modal" onClick={(e) => e.stopPropagation()}>
-            <h2 className="hud-modal-title">NEW SHOP ITEM</h2>
+        <div className="modal-bg" onClick={() => setShowAddShop(false)}>
+          <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-handle" />
+            <div className="sheet-head">
+              <h2 className="sheet-title">상점 쿠폰 추가</h2>
+              <button type="button" className="circle-btn" style={{ width: 32, height: 32 }} onClick={() => setShowAddShop(false)}><X size={16} /></button>
+            </div>
             <form onSubmit={handleAddShop}>
-              <div className="form-row">
+              <div className="field">
                 <label>쿠폰 이름</label>
-                <input className="hud-input" required value={shopTitle} onChange={(e) => setShopTitle(e.target.value)} placeholder="예: 주말 호캉스" />
+                <input className="field-input" required value={shopTitle} onChange={(e) => setShopTitle(e.target.value)} placeholder="예: 좋아하는 케이크" />
               </div>
-              <div className="form-row">
-                <label>가격 (COINS)</label>
-                <input className="hud-input mono" type="number" min={10} max={50000} value={shopPrice} onChange={(e) => setShopPrice(Number(e.target.value))} />
+              <div className="field">
+                <label>가격 (코인)</label>
+                <input className="field-input tabular" type="number" min={10} max={50000} value={shopPrice} onChange={(e) => setShopPrice(Number(e.target.value))} />
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
-                <button type="button" className="hud-btn-ghost" onClick={() => setShowAddShop(false)}>취소</button>
-                <button type="submit" className="hud-btn gold">등록</button>
-              </div>
+              <button type="submit" className="cta-btn lime" style={{ width: '100%', height: 50, marginTop: 6 }}>추가하기</button>
             </form>
           </div>
         </div>
