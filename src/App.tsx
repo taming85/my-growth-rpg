@@ -19,7 +19,7 @@ import {
   Flame
 } from 'lucide-react';
 import { HeroStage3D } from './components/HeroStage3D';
-import { HexRadar } from './components/HexRadar';
+import { StatsView } from './components/StatsView';
 import { Heatmap } from './components/Heatmap';
 import { QuestIcon } from './components/QuestIcon';
 import { StorageAdapter } from './engine/storage';
