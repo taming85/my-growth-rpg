@@ -1445,11 +1445,27 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   max-width: 430px;
   max-height: 90dvh;
   overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
   background: var(--surface);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-lg);
   padding: 20px;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.modal-card::-webkit-scrollbar {
+  display: none;
+}
+
+.modal-card.corner-frame::before {
+  top: 6px;
+  left: 6px;
+}
+
+.modal-card.corner-frame::after {
+  bottom: 6px;
+  right: 6px;
 }
 
 .modal-title {
